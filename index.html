@@ -188,6 +188,9 @@ select{font:inherit;color:var(--fg);background:var(--field);border:2px solid var
 .daypick{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--surface) 75%,transparent)}
 .daypick button{border:0;box-shadow:none;background:transparent;padding:6px 14px;font-size:13.5px;color:var(--muted);border-radius:999px}
 .daypick button.on{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.daypick{position:relative;flex-wrap:nowrap}
+.daypick button{white-space:nowrap}
+.pickdate{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .temp.two{font-size:clamp(28px,9vw,46px);white-space:nowrap;padding:.12em 0}
 .temp .thi{color:#d4475a}
 .wdir{font-size:.9em;font-weight:inherit;margin-left:2px}
@@ -576,6 +579,8 @@ mark{background:var(--mark);color:inherit;border-radius:6px;padding:0 2px}
         <div class="daypick" role="group" aria-label="기록할 날">
           <button type="button" class="on" data-day="today" aria-pressed="true">오늘 날씨</button>
           <button type="button" data-day="yday" aria-pressed="false">🕘 어제 날씨</button>
+          <button type="button" data-day="pick" aria-pressed="false" id="pickBtn">📅 날짜 선택</button>
+          <input type="date" id="pickDate" class="pickdate" aria-label="기록할 날짜 고르기" tabindex="-1">
         </div>
         <textarea id="memo" placeholder="오늘 날씨 한 줄 메모" rows="1"></textarea>
         <div class="row">
@@ -1136,7 +1141,8 @@ function applyWeather(wr, kma, nm, lat, lon){
    ~16일 뒤: Open-Meteo 예보를 기상청 값과의 차이만큼 보정
    17일~5주 뒤: GFS 앙상블(31개 예측) 평균 → 주간 경향(참고용)            */
 const WD = ["일","월","화","수","목","금","토"];
-var recDay = "today";   // 기록할 날: "today" | "yday"
+var recDay = "today";   // 기록할 날: "today" | "yday" | "pick"(날짜 선택)
+var pickKey = "";        // 날짜 선택으로 고른 날 "2026-11-20"
 let fcSeq = 0, fcData = null, fcPlace = "", fcLoading = false, fcError = false, calMonth = null, calSel = null, calRec = null;
 async function loadForecast(lat, lon, place){
   const seq = ++fcSeq;
@@ -1425,7 +1431,7 @@ function renderNow(){
   renderRainBars(c);
   $("pres").textContent= c.pres!=null ? `${Math.round(c.pres)} hPa` : "–";
   $("cloud").textContent= c.cloud!=null ? `${c.cloud}%` : "–";
-  if(recDay==="yday") loadYesterday();   // 위치가 바뀌면 어제 날씨도 다시
+  if(recDay!=="today") loadYesterday();   // 위치가 바뀌면 어제(고른 날) 날씨도 다시
 }
 /* 날담 앱(안드로이드)으로 열면 폰이 찾은 위치가 주소에 같이 와요 (?lat=..&lon=..).
    받은 위치는 기억해 두고, 브라우저가 위치를 못 잡을 때 대신 써요. */
@@ -1526,7 +1532,7 @@ async function searchCity(){
 
 /* ---------- save ---------- */
 async function saveRecord(){
-  if(recDay==="yday") return saveYesterday();
+  if(recDay!=="today") return saveYesterday();
   if(!current) return;
   if(cloudEnabled && !user){ if(fb) login(); return; }
   const rec = {...current, id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), at:new Date().toISOString(), memo:$("memo").value.trim()};
@@ -1543,45 +1549,54 @@ async function saveRecord(){
    지금 보고 있는 위치의 어제 최저·최고·날씨·강수량을 가져와요.
    (예보 모델 분석값 + 기상청과의 차이만큼 보정 — 예보 달력의 '지난 날씨'와 같은 값) */
 let ydayData=null;
-function ydayDate(){ const d=new Date(); d.setDate(d.getDate()-1); return d; }
+function ydayDate(){
+  if(recDay==="pick" && pickKey){ const [y,m,d]=pickKey.split("-").map(Number); return new Date(y,m-1,d,12); }
+  const d=new Date(); d.setDate(d.getDate()-1); return d;
+}
+// 화면에 쓰는 말: "어제" 또는 "11월 20일"
+function pastWord(){ if(recDay!=="pick") return "어제"; const d=ydayDate(); return `${d.getMonth()+1}월 ${d.getDate()}일`; }
 function setRecDay(day){
+  if(day==="pick" && !pickKey){ openDatePick(); return; }   // 날짜를 아직 안 골랐으면 달력부터
   recDay=day;
   document.querySelectorAll(".daypick button").forEach(b=>{ const on=b.dataset.day===day; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
-  $("memo").placeholder = day==="yday" ? "어제 날씨 한 줄 메모" : "오늘 날씨 한 줄 메모";
+  $("memo").placeholder = day==="today" ? "오늘 날씨 한 줄 메모" : `${pastWord()} 날씨 한 줄 메모`;
   updateSaveLabel();
   if(current) renderNow();          // 어제를 고르면 renderNow 끝에서 어제 화면으로 바뀌어요
 }
 function ydayHeroLoading(msg){
   const d=ydayDate();
-  $("obsTime").textContent=`어제 ${d.getMonth()+1}.${d.getDate()} (${WD[d.getDay()]})`;
+  $("obsTime").textContent=`${recDay==="pick"?"":"어제 "}${recDay==="pick"&&d.getFullYear()!==new Date().getFullYear()?d.getFullYear()+".":""}${d.getMonth()+1}.${d.getDate()} (${WD[d.getDay()]})`;
   $("todayGrid").hidden=true; $("ydayGrid").hidden=false; $("rainSay").hidden=true; $("rainBars").hidden=true;
   ["yRain","yRange","yCount"].forEach(id=>$(id).textContent="–");
   $("temp").innerHTML=""; $("windSay").innerHTML=""; $("temp").classList.add("two"); $("cond").textContent=""; $("hilo").innerHTML=""; $("chat").textContent=msg;
 }
 async function loadYesterday(){
   if(!current) return;
-  const d=ydayDate(), key=localDay(d), place=current.place;
+  const d=ydayDate(), key=localDay(d), place=current.place, mode=recDay;
   if(ydayData && ydayData.date===key && ydayData.place===place) return showYesterday();
   ydayData=null; updateSaveLabel();
-  ydayHeroLoading("어제 날씨를 불러오는 중…");
+  ydayHeroLoading(`${pastWord()} 날씨를 불러오는 중…`);
   try{
     const same = fcData && fcPlace===place;
     let p = same && (fcData.past||[]).find(x=>x.date===key);
     if(!p){
-      const j = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${current.lat}&longitude=${current.lon}&timezone=auto&past_days=1&forecast_days=1&wind_speed_unit=ms&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max`).then(r=>r.json());
-      const i=j.daily.time.indexOf(key); if(i<0) throw new Error("no data");
-      const b = same && fcData.bias ? fcData.bias : {bx:0,bn:0};
+      // 최근 90일은 예보 모델 분석값, 더 옛날은 과거 기록(재분석) 자료
+      const ago = Math.round((Date.now()-d.getTime())/864e5);
+      const host = ago<=90 ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
+      const j = await fetch(`${host}?latitude=${current.lat}&longitude=${current.lon}&timezone=auto&start_date=${key}&end_date=${key}&wind_speed_unit=ms&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max`).then(r=>r.json());
+      const i=j.daily.time.indexOf(key); if(i<0 || j.daily.temperature_2m_max[i]==null) throw new Error("no data");
+      const b = same && fcData.bias && ago<=30 ? fcData.bias : {bx:0,bn:0};
       p={ date:key, tmax:j.daily.temperature_2m_max[i]+b.bx, tmin:j.daily.temperature_2m_min[i]+b.bn, code:j.daily.weather_code[i], cond:WMO[j.daily.weather_code[i]]||"", rain:j.daily.precipitation_sum?j.daily.precipitation_sum[i]:null, windMax:j.daily.wind_speed_10m_max?j.daily.wind_speed_10m_max[i]:null, gustMax:j.daily.wind_gusts_10m_max?j.daily.wind_gusts_10m_max[i]:null };
     }
-    if(recDay!=="yday" || !current || current.place!==place) return;
+    if(recDay!==mode || localDay(ydayDate())!==key || !current || current.place!==place) return;
     ydayData={ ...p, place, tmax:Math.round(p.tmax*10)/10, tmin:Math.round(p.tmin*10)/10 };
     showYesterday();
   }catch(e){
-    if(recDay==="yday") ydayHeroLoading("어제 날씨를 불러오지 못했어요. 새로고침을 눌러 주세요.");
+    if(recDay===mode && localDay(ydayDate())===key) ydayHeroLoading(`${pastWord()} 날씨를 불러오지 못했어요. ${recDay==="pick"?"너무 옛날이거나 최근 며칠은 아직 자료가 없을 수 있어요. 다른 날을 골라 보세요.":"새로고침을 눌러 주세요."}`);
   }
 }
 function showYesterday(){
-  if(recDay!=="yday" || !ydayData) return;
+  if(recDay==="today" || !ydayData) return;
   const p=ydayData, k=kindOf(p.code), n=records.filter(r=>dayKey(r)===p.date).length;
   ydayHeroLoading("");
   $("temp").innerHTML=`<span class="tlo">${Math.round(p.tmin)}°</span><span class="tsep">/</span><span class="thi">${Math.round(p.tmax)}°</span>`;
@@ -1589,13 +1604,13 @@ function showYesterday(){
   $("hilo").innerHTML=`<span class="hi">최고 ${Math.round(p.tmax)}°</span><span class="lo">최저 ${Math.round(p.tmin)}°</span><span class="srcchip past">지난 날씨</span>`;
   $("wicon").innerHTML=weatherIcon(k);
   $("nowCard").className="card now k-"+k;
-  $("chat").textContent = n ? `어제 기록이 이미 ${n}개 있어요. 하나 더 추가돼요.` : "값이 다르면 기록 후 ✎ 수정으로 고쳐요.";
+  $("chat").textContent = n ? `${pastWord()} 기록이 이미 ${n}개 있어요. 하나 더 추가돼요.` : "값이 다르면 기록 후 ✎ 수정으로 고쳐요.";
   $("yRain").textContent = p.rain!=null ? `${Math.round(p.rain*10)/10} mm` : "–";
   $("yRange").textContent = `${Math.round(p.tmax-p.tmin)}°`;
   const yf=windFeel(p.windMax);
   $("yCount").innerHTML = yf ? `${Number(p.windMax).toFixed(1)} m/s<small>${yf.name}</small>` : "–";
   $("yCount").title = yf ? yf.feel : "";
-  $("windSay").innerHTML = (yf ? `💨 어제 가장 셀 때 <b>${yf.name}</b>; ${yf.feel}` : "") + (p.gustMax!=null ? `<br>💨 ${gustPhrase(p.gustMax)}` : "");
+  $("windSay").innerHTML = (yf ? `💨 ${pastWord()} 가장 셀 때 <b>${yf.name}</b>; ${yf.feel}` : "") + (p.gustMax!=null ? `<br>💨 ${gustPhrase(p.gustMax)}` : "");
   updateSaveLabel();
 }
 async function saveYesterday(){
@@ -1610,12 +1625,33 @@ async function saveYesterday(){
   try{ await addRecord(rec); $("memo").value=""; b.textContent="기록했어요"; setTimeout(()=>{ b.disabled=false; setRecDay("today"); }, 1200); }
   catch(e){ setStatus("기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", true); b.disabled=false; updateSaveLabel(); }
 }
-document.querySelectorAll(".daypick button").forEach(b=>b.onclick=()=>setRecDay(b.dataset.day));
+document.querySelectorAll(".daypick button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.day==="pick" && recDay==="pick") return openDatePick();   // 이미 날짜 선택이면 다시 누를 때 날짜 바꾸기
+  setRecDay(b.dataset.day);
+});
+/* 날짜 선택: 폰 달력을 열어 지난 날을 고르면 그날 날씨를 불러와요 (오늘·미래는 못 골라요) */
+function openDatePick(){
+  const inp=$("pickDate");
+  const yd=new Date(); yd.setDate(yd.getDate()-1);
+  inp.max=localDay(yd); inp.min="1950-01-01";
+  inp.value = pickKey || localDay(yd);
+  try{ inp.showPicker(); }catch(e){ inp.focus(); inp.click(); }
+}
+$("pickDate").addEventListener("change", e=>{
+  const v=e.target.value; if(!v) return;
+  const yd=new Date(); yd.setDate(yd.getDate()-1);
+  if(v>localDay(yd)){ setStatus("날짜 선택은 어제까지 고를 수 있어요. 오늘은 '오늘 날씨'로 기록해요.", true); return; }
+  if(v===localDay(yd)){ pickKey=""; $("pickBtn").textContent="📅 날짜 선택"; return setRecDay("yday"); }   // 어제를 고르면 '어제 날씨'로
+  pickKey=v; ydayData=null;
+  const [yy,mm,dd]=v.split("-").map(Number), w=WD[new Date(yy,mm-1,dd).getDay()];
+  $("pickBtn").textContent=`📅 ${yy!==new Date().getFullYear()?String(yy).slice(2)+".":""}${mm}.${dd} (${w})`;
+  setRecDay("pick");
+});
 
 function updateSaveLabel(){
   const b=$("saveBtn");
-  b.textContent = (cloudEnabled && !user) ? "로그인 후 기록" : recDay==="yday" ? "어제 기록" : "기록하기";
-  if(recDay==="yday" && !(cloudEnabled && !user)) b.disabled = !ydayData;
+  b.textContent = (cloudEnabled && !user) ? "로그인 후 기록" : recDay==="today" ? "기록하기" : `${pastWord()} 기록`;
+  if(recDay!=="today" && !(cloudEnabled && !user)) b.disabled = !ydayData;
   else if(recDay==="today" && b.textContent!=="기록했어요") b.disabled = false;
 }
 

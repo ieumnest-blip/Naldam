@@ -341,6 +341,7 @@ body.selecting .mp-item .check{display:block}
 .mp-meta>*{flex:none}
 .mp-meta .mp-wind{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.86em;color:var(--muted);letter-spacing:-.3px}
 .mp-meta .mp-wind small{font-size:.85em}
+.mp-meta .mp-wd{font-size:.88em;font-weight:400;margin-left:1px}
 .mp-meta.fit .mp-wind{flex:none;overflow:visible}
 .mp-meta b{font-family:var(--font-display);color:var(--fg)}
 .mp-meta em{font-style:normal;font-weight:700} .mp-meta .lo{color:#3a7bc8} .mp-meta .hi{color:#d4475a}
@@ -1264,7 +1265,7 @@ function memoPanel(day, sel){
   const card = r => { const t=recHiLo(r), d=dayKey(r).split("-");
     const tag = (mpWide && t && H0!=null && (t.hi!==H0||t.lo!==L0)) ? ` <i class="mp-tag near">±1°</i>` : (mpWide && t && H0!=null ? ` <i class="mp-tag same">똑같음</i>` : "");
     return `<li class="mp-item${selected.has(r.id)?" sel":""}" data-id="${esc(r.id)}"><span class="check" aria-hidden="true"></span><span class="ci k-${kindOf(r.code)}">${weatherIcon(kindOf(r.code))}</span>
-      <div class="mp-body"><div class="mp-meta"><b>${d[0].slice(2)}.${d[1]}.${d[2]}</b>${t?` <em class="lo">${t.lo}°</em> <em class="hi">${t.hi}°</em>`:""} <span>${esc(r.cond||"")}</span>${tag}${mpWind(r)}</div>
+      <div class="mp-body"><div class="mp-meta"><b>${d[0].slice(2)}.${d[1]}.${d[2]}<small class="mp-wd">(${WD[new Date(+d[0],d[1]-1,+d[2]).getDay()]})</small></b>${t?` <em class="lo">${t.lo}°</em> <em class="hi">${t.hi}°</em>`:""} <span>${esc(r.cond||"")}</span>${tag}${mpWind(r)}</div>
       ${r.memo?`<div class="mp-memo">${esc(r.memo)}</div>`:`<div class="mp-memo none">메모 없음</div>`}</div></li>`; };
   const LIMIT=8, shown = mpShowAll ? same : same.slice(0,LIMIT);
   return `<div class="mp">

@@ -164,7 +164,10 @@ section{display:flex;flex-direction:column;gap:12px}
 .tabrow .tabs{padding:3px;gap:2px}
 .tabrow .tabs button{padding:6px 9px!important;font-size:14px!important}
 .tabrow .tabedit{padding:6px 10px;font-size:13px}
-.tabrow{gap:5px}
+.tabrow{gap:5px;height:38px}  /* 어느 탭이든 탭 줄 높이를 똑같이 → 아래 검색창·달력 카드 시작선이 같아요 */
+.tabrow .recent{height:38px;padding-top:0!important;padding-bottom:0!important}
+.tabrow .recent .rc{height:30px}
+.tabrow .recent button.rp{height:30px}
 .tabrow .recent{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 2px;margin:0}
 .tabrow .recent::-webkit-scrollbar{display:none}
 .tabrow .recent .rc{flex:none}

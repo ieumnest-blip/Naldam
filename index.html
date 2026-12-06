@@ -402,6 +402,8 @@ body.selecting .mp-item .check{display:block}
 /* stats */
 .stats{display:flex;flex-direction:column;gap:14px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.areanote{background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);font-size:14px;line-height:1.5}
+.areanote small{color:var(--muted);font-size:12px}
 .tile{background:var(--surface);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;min-width:0}
 .tile .k{font-size:12.5px;color:var(--muted)}
 .tile .v{font-family:var(--font-display);font-weight:700;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
@@ -1873,16 +1875,80 @@ function summarizeMonths(days){
 const monthLabel = (k, withYear) => { const [y,m]=k.split("-"); return withYear ? `${y.slice(2)}년 ${+m}월` : `${+m}월`; };
 const fmtDay = k => { const [y,m,d]=k.split("-"); return `${y}.${m}.${d}`; };
 
-function renderStats(shown){
+/* ---------- 기록이 없어도: 지역의 실제 날씨로 통계 ----------
+   통계 탭에서 검색어(예: 도원동)에 맞는 기록이 없거나, 기록이 하나도 없을 때
+   그 지역(검색어가 없으면 지금 위치)의 지난 날씨를 불러와 같은 모양의 통계로 보여줘요. */
+const areaCache = {};          // key → {state:"loading"|"ok"|"fail", name, recs}
+let areaTimer = null;
+function areaPeriod(){
+  const y=new Date(); y.setDate(y.getDate()-1);
+  const s=new Date(y.getFullYear(), y.getMonth()-11, 1);
+  let from=$("from").value || localDay(s), to=$("to").value || localDay(y);
+  if(to>localDay(y)) to=localDay(y);
+  if(from>to) from=to;
+  return {from, to};
+}
+function renderAreaStats(textq){
+  const pane=$("paneStats"), {from,to}=areaPeriod();
+  const where = textq ? `q:${textq}` : (current ? `ll:${current.lat},${current.lon}` : "");
+  if(!where){ pane.innerHTML=`<div class="empty">${weatherIcon("cloud")}<span>통계를 낼 기록이 없어요.<br>지역을 검색하면 그 지역의 실제 날씨로 통계를 보여줘요.</span></div>`; return; }
+  const key=`${where}|${from}|${to}`, c=areaCache[key];
+  if(c && c.state==="ok"){
+    const kinds=selectedKinds();
+    const recs = kinds.length ? c.recs.filter(r=>kinds.some(k=>KIND_TEST[k](r))) : c.recs;
+    if(!recs.length){ pane.innerHTML=`<div class="empty">${weatherIcon("fog")}<span>${esc(c.name)}에 조건에 맞는 날이 없어요.</span></div>`; return; }
+    return renderStats(recs, {name:c.name, from, to});
+  }
+  if(c && c.state==="fail"){ pane.innerHTML=`<div class="empty">${weatherIcon("fog")}<span>${textq?`'${esc(textq)}'에 맞는 기록이 없고,<br>그 지역 날씨도 찾지 못했어요. '○○구 ○○동'처럼 넣어 보세요.`:"지금 위치의 지난 날씨를 불러오지 못했어요."}</span></div>`; return; }
+  pane.innerHTML=`<div class="empty">${weatherIcon("cloud")}<span>${textq?`'${esc(textq)}'에 맞는 기록이 없어요.<br>`:"아직 기록이 없어요.<br>"}${textq?`'${esc(textq)}'`:"지금 위치"}의 실제 날씨로 통계를 만드는 중…</span></div>`;
+  if(c) return;                                  // 이미 불러오는 중
+  clearTimeout(areaTimer);
+  areaTimer=setTimeout(()=>loadAreaStats(key, textq, from, to), textq ? 700 : 0);   // 글자를 다 칠 때까지 잠깐 기다려요
+}
+async function loadAreaStats(key, textq, from, to){
+  areaCache[key]={state:"loading"};
+  try{
+    let lat, lon, name;
+    if(textq){
+      const rs = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=kr&accept-language=ko&limit=1&q=${encodeURIComponent(textq)}`).then(r=>r.ok?r.json():[]);
+      if(!rs.length) throw new Error("no place");
+      lat=+(+rs[0].lat).toFixed(4); lon=+(+rs[0].lon).toFixed(4); name=osmName(rs[0]);
+    } else { lat=current.lat; lon=current.lon; name=current.place; }
+    const daily="weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum";
+    const q=`latitude=${lat}&longitude=${lon}&timezone=auto&daily=${daily}`;
+    // 옛날은 과거 기록 자료, 최근 90일은 예보 모델 분석값으로 채워요 (과거 자료는 며칠 늦게 올라와요)
+    const [ar, rc] = await Promise.all([
+      fetch(`https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${from}&end_date=${to}`).then(r=>r.ok?r.json():null).catch(()=>null),
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&past_days=92&forecast_days=1`).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    const byDay={};
+    for(const j of [ar, rc]){ const d=j && j.daily; if(!d) continue;
+      d.time.forEach((t,i)=>{ if(t<from || t>to || d.temperature_2m_max[i]==null) return;
+        const p=d.precipitation_sum[i]||0, hi=d.temperature_2m_max[i], lo=d.temperature_2m_min[i];
+        byDay[t]={ id:"area-"+t, at:`${t}T12:00:00`, place:name, code:d.weather_code[i], cond:"",
+          tmax:hi, tmin:lo, temp:(hi+lo)/2, psum: p>=0.5 ? p : 0, src:"area" }; }); }
+    const recs=Object.values(byDay).sort((a,b)=>a.at.localeCompare(b.at));
+    if(!recs.length) throw new Error("no data");
+    areaCache[key]={state:"ok", name, recs};
+  }catch(e){ areaCache[key]={state:"fail"}; }
+  if(activeTab==="stats") renderList();
+}
+
+function renderStats(shown, area){
   const pane=$("paneStats");
+  if(!shown.length && !area){
+    const raw=$("q").value.trim(), textq = raw && !/\d/.test(raw) ? raw : "";
+    if(textq || !records.length) return renderAreaStats(textq);
+  }
   if(!shown.length){ pane.innerHTML=`<div class="empty">${weatherIcon("cloud")}<span>통계를 낼 기록이 없어요.<br>${records.length?"조건을 바꿔 보세요.":"날씨를 기록하면 여기에 월별 통계가 나와요."}</span></div>`; return; }
   const days=summarizeDays(shown), months=summarizeMonths(days).slice(-12);
   const hot=days.reduce((a,b)=>b.hi>a.hi?b:a), cold=days.reduce((a,b)=>b.lo<a.lo?b:a);
   const wetDays=days.filter(d=>d.wet).length, snowDays=days.filter(d=>d.snow).length;
   const multiYear = new Set(months.map(m=>m.month.slice(0,4))).size>1;
   pane.innerHTML = `<div class="stats">
+    ${area?`<div class="areanote">📍 <b>${esc(area.name)}</b> 실제 날씨 통계<br><small>${fmtDay(area.from)} ~ ${fmtDay(area.to)} · 내 기록이 아니라 그 지역의 지난 날씨(Open-Meteo)로 만들었어요. 비 온 날은 0.5mm 이상 온 날이에요.</small></div>`:""}
     <div class="tiles">
-      <div class="tile"><span class="k">기록한 날</span><span class="v">${days.length}<small>일</small></span><span class="s">기록 ${shown.length}개</span></div>
+      <div class="tile"><span class="k">${area?"날수":"기록한 날"}</span><span class="v">${days.length}<small>일</small></span><span class="s">${area?"실제 날씨 (기록 아님)":`기록 ${shown.length}개`}</span></div>
       <div class="tile"><span class="k">비 온 날</span><span class="v">${wetDays}<small>일</small></span><span class="s">${Math.round(wetDays/days.length*100)}%${snowDays?` · 눈 온 날 ${snowDays}일`:""}</span></div>
       <div class="tile"><span class="k">가장 더웠던 날</span><span class="v" style="color:#d4475a">${Math.round(hot.hi)}<small>°</small></span><span class="s">${fmtDay(hot.day)}</span></div>
       <div class="tile"><span class="k">가장 추웠던 날</span><span class="v" style="color:#3a7bc8">${Math.round(cold.lo)}<small>°</small></span><span class="s">${fmtDay(cold.day)}</span></div>
@@ -1899,13 +1965,13 @@ function renderStats(shown){
     <div class="panel">
       <h3>월별 표</h3>
       <div class="tablewrap"><table>
-        <thead><tr><th>월</th><th>기록한 날</th><th>평균 기온</th><th>평균 최고</th><th>평균 최저</th><th>최고</th><th>최저</th><th>비 온 날</th><th>강수량</th></tr></thead>
+        <thead><tr><th>월</th><th>${area?"날수":"기록한 날"}</th><th>평균 기온</th><th>평균 최고</th><th>평균 최저</th><th>최고</th><th>최저</th><th>비 온 날</th><th>강수량</th></tr></thead>
         <tbody>${months.slice().reverse().map(m=>`<tr><td>${monthLabel(m.month,true)}</td><td>${m.days}일</td><td>${r1(m.avgTemp)}°</td><td class="hi">${r1(m.avgHi)}°</td><td class="lo">${r1(m.avgLo)}°</td><td class="hi">${Math.round(m.maxHi)}°</td><td class="lo">${Math.round(m.minLo)}°</td><td>${m.wet}일</td><td>${r1(m.rain)}mm</td></tr>`).join("")}</tbody>
       </table></div>
     </div>
   </div>`;
-  wireTips($("tempChart"), months, m=>`<b>${monthLabel(m.month,true)}</b><br>평균 최고 ${r1(m.avgHi)}° · 평균 최저 ${r1(m.avgLo)}°<br>가장 높을 때 ${Math.round(m.maxHi)}° · 가장 낮을 때 ${Math.round(m.minLo)}°<br>기록한 날 ${m.days}일`);
-  wireTips($("rainChart"), months, m=>`<b>${monthLabel(m.month,true)}</b><br>비 온 날 ${m.wet}일 / 기록한 날 ${m.days}일${m.snow?`<br>눈 온 날 ${m.snow}일`:""}<br>강수량 합계 ${r1(m.rain)}mm`);
+  wireTips($("tempChart"), months, m=>`<b>${monthLabel(m.month,true)}</b><br>평균 최고 ${r1(m.avgHi)}° · 평균 최저 ${r1(m.avgLo)}°<br>가장 높을 때 ${Math.round(m.maxHi)}° · 가장 낮을 때 ${Math.round(m.minLo)}°<br>${area?"날수":"기록한 날"} ${m.days}일`);
+  wireTips($("rainChart"), months, m=>`<b>${monthLabel(m.month,true)}</b><br>비 온 날 ${m.wet}일 / ${area?"날수":"기록한 날"} ${m.days}일${m.snow?`<br>눈 온 날 ${m.snow}일`:""}<br>강수량 합계 ${r1(m.rain)}mm`);
 }
 function chartFrame(n, W){ const L=30, R=8, band=(W-L-R)/n; return {L, R, band, x:i=>L+band*i+band/2}; }
 function niceTicks(lo, hi){

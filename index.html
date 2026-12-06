@@ -186,12 +186,11 @@ section{display:flex;flex-direction:column;gap:12px}
 .filters #advBtn{padding:7px 12px;font-size:14px}
 .tabedit[aria-pressed="true"]{color:var(--accent-deep);border-color:var(--accent)}
 .tabs.editing{outline:2px dashed var(--accent);outline-offset:3px}
-/* 꾹 눌러 순서를 바꿀 수 있다는 작은 표시: 탭 묶음 위 가운데에 손잡이 점 6개 (자리를 차지하지 않아요) */
+/* 꾹 눌러 순서를 바꿀 수 있다는 작은 표시: 탭 묶음 오른쪽 위 모서리에 손가락 그림 (자리를 차지하지 않아요) */
 .tabs{position:relative}
-.tabs::before{content:"";position:absolute;left:50%;top:-4px;transform:translateX(-50%);width:20px;height:7px;border-radius:4px;
-  background:var(--surface) radial-gradient(circle,color-mix(in srgb,var(--muted) 75%,transparent) 1px,transparent 1.4px) 1px 0/6px 3.5px;
-  box-shadow:0 0 0 1.5px var(--line);pointer-events:none;opacity:.9}
-.tabs.editing::before{display:none}
+.tabs::after{content:"";position:absolute;right:-6px;bottom:-9px;width:22px;height:22px;pointer-events:none;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='%237a7396' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M9.2 13.2V4.6c0-1 .7-1.7 1.6-1.7s1.6.7 1.6 1.7v5.6' fill='%23fff'/><path d='M12.4 9.6c0-.9.7-1.5 1.5-1.5s1.5.6 1.5 1.5v1.1c0-.9.7-1.4 1.4-1.4.8 0 1.4.6 1.4 1.5v1.2c.1-.8.7-1.3 1.4-1.2.7.1 1.2.7 1.1 1.5l-.3 3.4c-.3 2.9-2.4 5-5.3 5h-1.4c-1.8 0-3.3-.8-4.3-2.3l-2.6-3.9c-.4-.7-.3-1.6.4-2 .6-.4 1.5-.3 2 .3l1.2 1.5' fill='%23fff'/><path d='M5.2 4.6 3.6 3.4M5 8H3.1M13.8 2.6l1-1.6'/></g></svg>") center/contain no-repeat;transform:rotate(-8deg);opacity:.95}
+.tabs.editing::after{display:none}
 .tabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tabs.editing button{cursor:grab;touch-action:none;animation:tabwiggle .9s ease-in-out infinite}
 @keyframes tabwiggle{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}

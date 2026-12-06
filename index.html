@@ -160,18 +160,27 @@ section{display:flex;flex-direction:column;gap:12px}
 .tabrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
 .tabedit{font-size:clamp(11.5px,3.4vw,13px);padding:6px 10px;background:transparent;color:var(--muted);white-space:nowrap;flex:none}
 .tabedit[aria-pressed="false"]{font-size:17px;padding:4px 9px;line-height:1}
-/* 예보 탭: 지역 검색을 탭 옆 같은 줄에 */
-.tabrow .placebar{flex:1 1 auto;min-width:0;margin:0;display:flex;gap:5px;align-items:center}
-.tabrow .placebar[hidden]{display:none}
-.tabrow .placebar .cityfield input{padding:9px 8px 9px 30px;font-size:13px;min-width:0}
-.tabrow .placebar .cityfield .pin{left:10px;width:14px;height:17px}
-.tabrow .placebar .cityfield::after{left:8px;right:8px;bottom:5px}
-.tabrow .placebar #cityBtn{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%}
+/* 탭 줄: [기록 예보 통계] [⇄] [최근 지역들(옆으로 밀어서 보기)] [🔍(예보 탭)] */
 .tabrow .tabs{padding:3px;gap:2px}
 .tabrow .tabs button{padding:6px 9px!important;font-size:14px!important}
 .tabrow .tabedit[aria-pressed="false"]{padding:4px 6px!important;font-size:15px!important}
-.tabrow{gap:5px}  /* 탭 크기는 어느 탭에서나 같게 (예보 탭에서 검색창이 옆에 들어가도록 작게) */
-.tabs.editing ~ .placebar{display:none}
+.tabrow{gap:5px}
+.tabrow .recent{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 2px;margin:0}
+.tabrow .recent::-webkit-scrollbar{display:none}
+.tabrow .recent .rc{flex:none}
+.tabrow .recent button.rp{font-size:12.5px;padding:5px 22px 5px 9px}
+.searchtoggle{flex:none;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%}
+.searchtoggle[hidden]{display:none}
+.searchtoggle[aria-expanded="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.tabs.editing ~ .recent,.tabs.editing ~ .searchtoggle{display:none}
+/* 예보 탭 지역 검색창: 🔍 를 누르면 열려요 */
+.placebar{margin-top:8px}
+.placebar .cityfield input{padding:8px 10px 8px 36px;font-size:14px}
+.placebar #cityBtn{padding:7px 14px;font-size:14px}
+/* 기록 탭 검색 줄: 지역 검색창 크기에 맞춰 작게 */
+.filters #qField{padding:7px 24px 7px 10px;font-size:14px}
+.filters #q{padding:8px 12px;font-size:14px}
+.filters #advBtn{padding:7px 12px;font-size:14px}
 .tabedit[aria-pressed="true"]{color:var(--accent-deep);border-color:var(--accent)}
 .tabs.editing{outline:2px dashed var(--accent);outline-offset:3px}
 .tabs.editing button{display:inline-flex;align-items:center;gap:2px;padding:6px 6px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -620,13 +629,14 @@ mark{background:var(--mark);color:inherit;border-radius:6px;padding:0 2px}
         <button type="button" role="tab" id="tabStats" data-tab="stats" aria-selected="false" aria-controls="paneStats">통계</button>
       </div>
       <button type="button" class="tabedit" id="tabEditBtn" aria-pressed="false" title="탭 순서 바꾸기" aria-label="탭 순서 바꾸기">⇄</button>
-      <div class="placebar" id="placebar" hidden>
-        <label class="cityfield"><svg class="pin" viewBox="5 2 14 18" aria-hidden="true"><path d="M12 18.5s-5.6-5.4-5.6-9.6a5.6 5.6 0 0 1 11.2 0c0 4.2-5.6 9.6-5.6 9.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="8.9" r="2" fill="currentColor"/></svg><input id="cityInput" type="search" placeholder="○○동 검색" autocomplete="off" aria-label="예보를 볼 지역 검색"></label>
-        <button id="cityBtn" type="button" aria-label="찾기" title="찾기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      </div>
+      <div class="recent" id="cityRecent"></div>
+      <button type="button" id="citySearchBtn" class="searchtoggle" aria-expanded="false" aria-controls="placebar" aria-label="지역 검색" title="지역 검색" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     </div>
     <p class="tabhint" id="tabHint" hidden>탭을 <b>끌어서</b> 옮기거나 ‹ › 를 눌러 순서를 바꿔요. 맨 앞 탭이 앱을 열 때 먼저 보여요.</p>
-    <div class="recent" id="cityRecent"></div>
+    <div class="placebar" id="placebar" hidden>
+      <label class="cityfield"><svg class="pin" viewBox="5 2 14 18" aria-hidden="true"><path d="M12 18.5s-5.6-5.4-5.6-9.6a5.6 5.6 0 0 1 11.2 0c0 4.2-5.6 9.6-5.6 9.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="8.9" r="2" fill="currentColor"/></svg><input id="cityInput" type="search" placeholder="지역 검색 (예: ○○동)" autocomplete="off" aria-label="예보를 볼 지역 검색"></label>
+      <button id="cityBtn" type="button">찾기</button>
+    </div>
     <div class="results" id="cityResults"></div>
     <div class="migrate" id="migrate" hidden>
       <span id="migrateText"></span>
@@ -1495,13 +1505,16 @@ function saveRecentPlace(pl){
 }
 function choosePlace(pl){
   $("cityResults").innerHTML=""; $("cityInput").value=""; calMonth=null; calSel=null;
+  $("placebar").hidden=true; $("citySearchBtn").setAttribute("aria-expanded","false");   // 고르면 검색창은 닫아요
   saveRecentPlace(pl); renderRecent();
   fetchWeather(pl.lat, pl.lon, pl.name);
 }
 function renderRecent(){
   const box=$("cityRecent"); if(!box) return;
   const a=loadRecent();
-  box.innerHTML = a.length ? `<span>최근</span>`+a.map((p,i)=>`<span class="rc"><button type="button" class="rp" data-i="${i}"><span class="pinwrap">${PIN_SVG}<span class="pt">${esc(p.name)}</span></span></button><button type="button" class="rx" data-x="${i}" aria-label="${esc(p.name)} 지우기" title="지우기">×</button></span>`).join("") : "";
+  // 탭 옆 좁은 자리라 이름은 마지막 동네 이름만 (예: "대구광역시 달서구 월성동" → "월성동")
+  const short = n => { const w=String(n||"").trim().split(/\s+/); return w[w.length-1] || n; };
+  box.innerHTML = a.length ? a.map((p,i)=>`<span class="rc"><button type="button" class="rp" data-i="${i}" title="${esc(p.name)}"><span class="pinwrap">${PIN_SVG}<span class="pt">${esc(short(p.name))}</span></span></button><button type="button" class="rx" data-x="${i}" aria-label="${esc(p.name)} 지우기" title="지우기">×</button></span>`).join("") : "";
   box.querySelectorAll(".rp").forEach(b=>b.onclick=()=>choosePlace(a[+b.dataset.i]));
   // × 를 누르면 최근 목록에서만 지워요
   box.querySelectorAll(".rx").forEach(b=>b.onclick=e=>{ e.stopPropagation();
@@ -1792,7 +1805,8 @@ function setTab(t){
   $("paneStats").hidden = t!=="stats";
   $("paneFc").hidden = t!=="fc";
   document.querySelector("section .filters").hidden = t==="fc";
-  $("placebar").hidden = t!=="fc"; if(t!=="fc") $("cityResults").innerHTML="";
+  $("citySearchBtn").hidden = t!=="fc";
+  if(t!=="fc"){ $("placebar").hidden=true; $("citySearchBtn").setAttribute("aria-expanded","false"); $("cityResults").innerHTML=""; }
   document.querySelector(".tip-press").hidden = t!=="diary";
   if(t==="fc"){ $("adv").hidden=true; $("advBtn").setAttribute("aria-expanded","false"); $("active").hidden=true; renderCalendar(); }
   else renderList();
@@ -2153,6 +2167,11 @@ $("refreshBtn").onclick=()=>current && fetchWeather(current.lat, current.lon, cu
 $("locBtn").onclick=locate;
 $("locBtn2").onclick=locate;
 $("cityBtn").onclick=searchCity;
+$("citySearchBtn").onclick=()=>{
+  const open=$("placebar").hidden; $("placebar").hidden=!open;
+  $("citySearchBtn").setAttribute("aria-expanded", String(open));
+  if(open) $("cityInput").focus(); else $("cityResults").innerHTML="";
+};
 renderRecent();
 $("memo").addEventListener("input", e=>{ const t=e.target; t.style.height="auto"; t.style.height=Math.min(t.scrollHeight+4,160)+"px"; });
 $("cityInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); searchCity(); } });

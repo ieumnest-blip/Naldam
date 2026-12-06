@@ -222,6 +222,12 @@ select{font:inherit;color:var(--fg);background:var(--field);border:2px solid var
 .daypick button{border:0;box-shadow:none;background:transparent;padding:6px 14px;font-size:13.5px;color:var(--muted);border-radius:999px}
 .daypick button.on{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .daypick{position:relative;flex-wrap:nowrap}
+/* "기록할 날 →" 작은 안내를 같은 줄 앞에 (줄바꿈 없이) */
+.dayrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.dayrow .daylabel{flex:none;font-size:11.5px;color:var(--muted);white-space:nowrap;letter-spacing:-.2px}
+.dayrow .daypick{min-width:0;flex:0 1 auto}
+.dayrow .daypick button{padding-left:clamp(7px,2.6vw,14px);padding-right:clamp(7px,2.6vw,14px)}
+@media (max-width:380px){ .dayrow{gap:4px} .dayrow .daylabel{font-size:10.5px} .dayrow .daypick{gap:2px} .dayrow .daypick button{padding:4px 7px!important;font-size:12.5px!important} }
 .daypick button{white-space:nowrap}
 .pickdate{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .temp.two{font-size:clamp(28px,9vw,46px);white-space:nowrap;padding:.12em 0}
@@ -612,11 +618,14 @@ mark{background:var(--mark);color:inherit;border-radius:6px;padding:0 2px}
           <div><span class="label">구름</span><b id="cloud"></b></div>
         </div>
         <div class="rainwrap" id="rainBars" hidden></div>
-        <div class="daypick" role="group" aria-label="기록할 날">
-          <button type="button" class="on" data-day="today" aria-pressed="true">오늘 날씨</button>
-          <button type="button" data-day="yday" aria-pressed="false">🕘 어제 날씨</button>
-          <button type="button" data-day="pick" aria-pressed="false" id="pickBtn">📅 날짜 선택</button>
-          <input type="date" id="pickDate" class="pickdate" aria-label="기록할 날짜 고르기" tabindex="-1">
+        <div class="dayrow">
+          <span class="daylabel" aria-hidden="true">기록할 날 →</span>
+          <div class="daypick" role="group" aria-label="기록할 날">
+            <button type="button" class="on" data-day="today" aria-pressed="true">오늘 날씨</button>
+            <button type="button" data-day="yday" aria-pressed="false">🕘 어제 날씨</button>
+            <button type="button" data-day="pick" aria-pressed="false" id="pickBtn">📅 날짜 선택</button>
+            <input type="date" id="pickDate" class="pickdate" aria-label="기록할 날짜 고르기" tabindex="-1">
+          </div>
         </div>
         <textarea id="memo" placeholder="오늘 날씨 한 줄 메모" rows="1"></textarea>
         <div class="row">

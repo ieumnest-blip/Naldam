@@ -159,6 +159,19 @@ section{display:flex;flex-direction:column;gap:12px}
 .tabs button:hover{transform:none}
 .tabrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
 .tabedit{font-size:clamp(11.5px,3.4vw,13px);padding:6px 10px;background:transparent;color:var(--muted);white-space:nowrap;flex:none}
+.tabedit[aria-pressed="false"]{font-size:17px;padding:4px 9px;line-height:1}
+/* 예보 탭: 지역 검색을 탭 옆 같은 줄에 */
+.tabrow .placebar{flex:1 1 auto;min-width:0;margin:0;display:flex;gap:5px;align-items:center}
+.tabrow .placebar[hidden]{display:none}
+.tabrow .placebar .cityfield input{padding:9px 8px 9px 30px;font-size:13px;min-width:0}
+.tabrow .placebar .cityfield .pin{left:10px;width:14px;height:17px}
+.tabrow .placebar .cityfield::after{left:8px;right:8px;bottom:5px}
+.tabrow .placebar #cityBtn{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%}
+.tabrow .tabs{padding:3px;gap:2px}
+.tabrow .tabs button{padding:6px 9px!important;font-size:14px!important}
+.tabrow .tabedit[aria-pressed="false"]{padding:4px 6px!important;font-size:15px!important}
+.tabrow{gap:5px}  /* 탭 크기는 어느 탭에서나 같게 (예보 탭에서 검색창이 옆에 들어가도록 작게) */
+.tabs.editing ~ .placebar{display:none}
 .tabedit[aria-pressed="true"]{color:var(--accent-deep);border-color:var(--accent)}
 .tabs.editing{outline:2px dashed var(--accent);outline-offset:3px}
 .tabs.editing button{display:inline-flex;align-items:center;gap:2px;padding:6px 6px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -606,13 +619,13 @@ mark{background:var(--mark);color:inherit;border-radius:6px;padding:0 2px}
         <button type="button" role="tab" id="tabFc" data-tab="fc" aria-selected="false" aria-controls="paneFc">예보</button>
         <button type="button" role="tab" id="tabStats" data-tab="stats" aria-selected="false" aria-controls="paneStats">통계</button>
       </div>
-      <button type="button" class="tabedit" id="tabEditBtn" aria-pressed="false" title="탭 순서 바꾸기">⇄ 순서</button>
+      <button type="button" class="tabedit" id="tabEditBtn" aria-pressed="false" title="탭 순서 바꾸기" aria-label="탭 순서 바꾸기">⇄</button>
+      <div class="placebar" id="placebar" hidden>
+        <label class="cityfield"><svg class="pin" viewBox="5 2 14 18" aria-hidden="true"><path d="M12 18.5s-5.6-5.4-5.6-9.6a5.6 5.6 0 0 1 11.2 0c0 4.2-5.6 9.6-5.6 9.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="8.9" r="2" fill="currentColor"/></svg><input id="cityInput" type="search" placeholder="○○동 검색" autocomplete="off" aria-label="예보를 볼 지역 검색"></label>
+        <button id="cityBtn" type="button" aria-label="찾기" title="찾기"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
     </div>
     <p class="tabhint" id="tabHint" hidden>탭을 <b>끌어서</b> 옮기거나 ‹ › 를 눌러 순서를 바꿔요. 맨 앞 탭이 앱을 열 때 먼저 보여요.</p>
-    <div class="placebar" id="placebar" hidden>
-      <label class="cityfield"><svg class="pin" viewBox="5 2 14 18" aria-hidden="true"><path d="M12 18.5s-5.6-5.4-5.6-9.6a5.6 5.6 0 0 1 11.2 0c0 4.2-5.6 9.6-5.6 9.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="8.9" r="2" fill="currentColor"/></svg><input id="cityInput" type="search" placeholder="지역 검색 (예: ○○동)" autocomplete="off" aria-label="예보를 볼 지역 검색"></label>
-      <button id="cityBtn" type="button">찾기</button>
-    </div>
     <div class="recent" id="cityRecent"></div>
     <div class="results" id="cityResults"></div>
     <div class="migrate" id="migrate" hidden>
@@ -2179,7 +2192,7 @@ function paintTabs(){
 function applyTabOrder(order){ order.forEach(t=>$("tabs").appendChild($("tabs").querySelector(`[data-tab="${t}"]`))); paintTabs(); }
 function setTabEdit(on){
   $("tabs").classList.toggle("editing",on); $("tabEditBtn").setAttribute("aria-pressed",String(on));
-  $("tabEditBtn").textContent = on ? "✓ 완료" : "⇄ 순서"; $("tabHint").hidden=!on; paintTabs();
+  $("tabEditBtn").textContent = on ? "✓ 완료" : "⇄"; $("tabHint").hidden=!on; paintTabs();
   if(!on) saveTabOrder();
 }
 $("tabEditBtn").onclick=()=>setTabEdit(!$("tabs").classList.contains("editing"));

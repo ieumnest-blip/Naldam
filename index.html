@@ -249,6 +249,15 @@ select{font:inherit;color:var(--fg);background:var(--field);border:2px solid var
 .rainbars .rb.past i{opacity:.55}
 .rainbars .rb.past em{opacity:.7}
 .rainbars .rb.now i{outline:2px solid #e85d86;outline-offset:1px}
+.rainbars .rb-top .rb-w{float:right;color:#3e9478}
+.rainbars .rb-top .rb-w b{color:#2c7a60;font-weight:400}
+.rainbars .rb-plot{position:relative;height:84px}
+.rainbars .rb-plot .rb-bars{position:absolute;left:0;right:0;bottom:0}
+.rainbars .rb-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rainbars .lf{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;pointer-events:none}
+.rainbars .lf i{position:absolute;inset:0;font-style:normal;font-size:12px;line-height:14px;text-align:center}
+/* 숫자는 잎의 바람 그림(위쪽) 위에 겹쳐요. 두께는 강수량 숫자와 같아요 */
+.rainbars .lf b{position:absolute;left:50%;top:-1px;transform:translateX(-45%);font-size:8px;font-weight:400;letter-spacing:-.5px;line-height:1;color:#2c7a60;white-space:nowrap}
 .rainbars .rb-ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:3px}
 .rainsay{font-size:13px;color:#3a7bc8;font-weight:700;margin-top:3px;word-break:keep-all;line-height:1.45}
 .windsay{font-size:13px;color:var(--muted);margin-top:2px;word-break:keep-all;line-height:1.45}
@@ -1049,28 +1058,45 @@ async function fetchKma(lat, lon){
 function todayHourly(j){
   const h=j.hourly; if(!h || !h.time || !h.precipitation) return null;
   const day=((j.current && j.current.time) || h.time[0]).slice(0,10);
-  const v=new Array(24).fill(0); let n=0;
-  h.time.forEach((t,i)=>{ if(t.slice(0,10)===day){ v[+t.slice(11,13)] = h.precipitation[i] || 0; n++; } });
+  const v=new Array(24).fill(0), w=h.wind_speed_10m ? new Array(24).fill(null) : null; let n=0;
+  h.time.forEach((t,i)=>{ if(t.slice(0,10)===day){ const H=+t.slice(11,13); v[H] = h.precipitation[i] || 0; if(w) w[H]=h.wind_speed_10m[i]; n++; } });
   if(!n) return null;
-  return { day, h:v, sum: Math.round(v.reduce((a,b)=>a+b,0)*10)/10 };
+  return { day, h:v, w, sum: Math.round(v.reduce((a,b)=>a+b,0)*10)/10 };
 }
 function fmtMm(v){ return v>=10 ? String(Math.round(v)) : (Math.round(v*10)/10).toFixed(1); }
 /* 시간대별 강수 막대 — 홈 화면과 예보 달력이 같이 써요
    h: 0~23시 비 양 배열, nowH: 지금 시간(오늘일 때만, 아니면 -1), label: "오늘" / "이날" */
-function rainBarsBox(h, nowH, label){
+function rainBarsBox(h, nowH, label, w){
   const sum=Math.round(h.reduce((a,b)=>a+b,0)*10)/10;
-  if(!(sum>0)) return `<div class="rainbars dry"><div class="rb-top">☔ 시간대별 강수 · <b>${label}은 비 소식이 없어요</b> ☀️</div></div>`;
+  const ok = w && w.filter(v=>v!=null).length>=12;
+  const wmaxV = ok ? Math.max(...w.filter(v=>v!=null)) : null, peak = ok ? w.indexOf(wmaxV) : -1;
+  const windTag = ok ? `<span class="rb-w">🍃 최대 <b>${wmaxV.toFixed(1)}m/s</b></span>` : "";
+  if(!(sum>0)) return `<div class="rainbars dry"><div class="rb-top">☔ 시간대별 강수 · <b>${label}은 비 소식이 없어요</b> ☀️${windTag}</div></div>`;
   const max=Math.max(...h);
-  return `<div class="rainbars"><div class="rb-top">☔ ${label} 시간대별 강수 · 하루 <b>${sum}mm</b></div>
-    <div class="rb-bars">${h.map((v,i)=>`<div class="rb${v>0?"":" z"}${i===nowH?" now":""}${nowH>=0&&i<nowH?" past":""}"><em>${v>=0.05?fmtMm(v):""}</em><i style="height:${v>0?Math.max(4,Math.round(Math.sqrt(v/max)*44)):2}px"></i></div>`).join("")}</div>
+  const bars=`<div class="rb-bars">${h.map((v,i)=>`<div class="rb${v>0?"":" z"}${i===nowH?" now":""}${nowH>=0&&i<nowH?" past":""}"><em>${v>=0.05?fmtMm(v):""}</em><i style="height:${v>0?Math.max(4,Math.round(Math.sqrt(v/max)*44)):2}px"></i></div>`).join("")}</div>`;
+  return `<div class="rainbars${ok?" withwind":""}"><div class="rb-top">☔ ${label} 시간대별 강수 · 하루 <b>${sum}mm</b>${windTag}</div>
+    ${ok ? `<div class="rb-plot">${bars}${windLayer(w, peak)}</div>` : bars}
     <div class="rb-ax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div></div>`;
+}
+/* 바람: 초록 점선(바람길) + 2시간마다 🍃, 잎의 바람 그림 위에 풍속(m/s). 가장 센 때는 꼭 넣어요.
+   그래프 높이 84px 안에서, 위로 갈수록 바람이 세요 (10m/s 또는 그날 가장 센 바람이 맨 위) */
+function windLayer(w, peak){
+  const H=84, T=12, B=6, top=Math.max(10, ...w.filter(v=>v!=null));
+  const y=v=>H-B-(v/top)*(H-T-B);
+  const pts=w.map((v,i)=>v==null?null:[(i+.5)/24*240, y(v)]).filter(Boolean);
+  let d=""; pts.forEach((p,i)=>{ if(!i){ d=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}`; return; }
+    const a=pts[i-2]||pts[i-1], b=pts[i-1], c=p, e=pts[i+1]||p;
+    d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)} ${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`; });
+  const hrs=[...Array(12).keys()].map(j=>j*2); if(peak%2) hrs[hrs.indexOf(peak-1)]=peak;
+  const leaves=hrs.filter(i=>w[i]!=null).map(i=>`<span class="lf" style="left:${((i+.5)/24*100).toFixed(2)}%;top:${y(w[i]).toFixed(1)}px"><i>🍃</i><b>${w[i].toFixed(1)}</b></span>`).join("");
+  return `<svg class="rb-path" viewBox="0 0 240 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#8fd0b1" stroke-width="1.4" stroke-dasharray="2 3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${leaves}`;
 }
 /* 홈 화면: 오늘 시간대별 강수 (비 없는 날은 한 줄 안내만) */
 function renderRainBars(c){
   const box=$("rainBars"), r=c && c.rainHours;
   const today=new Date(), key=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
   if(!r || r.day!==key){ box.hidden=true; box.innerHTML=""; return; }
-  box.innerHTML = rainBarsBox(r.h, today.getHours(), "오늘");
+  box.innerHTML = rainBarsBox(r.h, today.getHours(), "오늘", r.w);
   box.hidden=false;
 }
 function rainOutlook(j){
@@ -1107,7 +1133,7 @@ async function fetchWeather(lat, lon, name){
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`+
     `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m`+
     `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=2`+
-    `&minutely_15=precipitation&forecast_minutely_15=24&hourly=precipitation`+
+    `&minutely_15=precipitation&forecast_minutely_15=24&hourly=precipitation,wind_speed_10m`+
     `&wind_speed_unit=ms&timezone=auto`;
   const useKma = !!KMA_PROXY && inKorea(lat, lon);
   kmaError = "";
@@ -1196,7 +1222,7 @@ async function loadForecast(lat, lon, place){
   fcPlace = place || ""; fcLoading = true; if(activeTab==="fc") renderCalendar();
   const base = `latitude=${lat}&longitude=${lon}&timezone=auto`;
   const [om, ens] = await Promise.all([
-    fetch(`https://api.open-meteo.com/v1/forecast?${base}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&hourly=precipitation&wind_speed_unit=ms&forecast_days=16&past_days=${pastDaysToPrevMonth()}`)
+    fetch(`https://api.open-meteo.com/v1/forecast?${base}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&hourly=precipitation,wind_speed_10m&wind_speed_unit=ms&forecast_days=16&past_days=${pastDaysToPrevMonth()}`)
       .then(r=>r.ok?r.json():null).catch(()=>null),
     fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${base}&models=gfs05&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=35`)
       .then(r=>r.ok?r.json():null).catch(()=>null)
@@ -1207,11 +1233,14 @@ async function loadForecast(lat, lon, place){
   fcError = false;
   fcRaw = {om:om.daily, ens:ens && ens.daily, lat, lon};
   fcHourly = {};
-  if(om.hourly && om.hourly.time) om.hourly.time.forEach((t,i)=>{ const d=t.slice(0,10); (fcHourly[d] ||= new Array(24).fill(0))[+t.slice(11,13)] = om.hourly.precipitation[i] || 0; });
+  fcWindH = {};
+  if(om.hourly && om.hourly.time) om.hourly.time.forEach((t,i)=>{ const d=t.slice(0,10), H=+t.slice(11,13);
+    (fcHourly[d] ||= new Array(24).fill(0))[H] = om.hourly.precipitation[i] || 0;
+    if(om.hourly.wind_speed_10m) (fcWindH[d] ||= new Array(24).fill(null))[H] = om.hourly.wind_speed_10m[i]; });
   fcData = buildForecast(om.daily, ens && ens.daily, lastKma && inKorea(lat,lon) ? lastKma.days : null);
   if(activeTab==="fc") renderCalendar();
 }
-let fcRaw = null, fcHourly = {};   // fcHourly["2026-11-22"] = 0~23시 비 양
+let fcRaw = null, fcHourly = {}, fcWindH = {};   // fcHourly["2026-11-22"] = 0~23시 비 양
 // 기상청이 늦게 도착하면 예보 달력의 앞 며칠만 기상청 값으로 다시 맞춰요 (다시 받지 않고)
 function refreshForecastKma(){
   if(!fcRaw || !lastKma || !inKorea(fcRaw.lat, fcRaw.lon)) return;
@@ -1424,7 +1453,7 @@ function renderCalendar(){
           const w = sel.wind!=null ? sel.wind : sel.windMax;
           if(w==null) return (sel.windNote?`<span class="cwind">💨 ${esc(sel.windNote)}</span>`:"")+gust;
           return `<span class="cwind">💨 ${sel.wind!=null?"":"가장 셀 때 "}${windPhrase(w, sel.windNote)}</span>${gust}`; })()}
-        ${fcHourly[calSel] ? rainBarsBox(fcHourly[calSel], calSel===today ? new Date().getHours() : -1, calSel===today ? "오늘" : "이날") : ""}
+        ${fcHourly[calSel] ? rainBarsBox(fcHourly[calSel], calSel===today ? new Date().getHours() : -1, calSel===today ? "오늘" : "이날", fcWindH[calSel]) : ""}
         ${outfitLine}
         <small class="srcl ${sel.src}">${SRC_LABEL[sel.src]||""}</small></div></div>`
     : `<div class="cal-detail"><div class="cdt"><b class="cdate">${sm}월 ${sd}일 (${sw})</b><span>${calSel<today?"이날은 기록이 없어요.":"아직 예보가 나오지 않은 날이에요."}</span></div></div>`;

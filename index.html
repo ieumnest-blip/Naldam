@@ -235,6 +235,23 @@ select{font:inherit;color:var(--fg);background:var(--field);border:2px solid var
 .temp .thi{color:#d4475a}
 .wdir{font-size:.9em;font-weight:inherit;margin-left:2px}
 .grid b .wdir{display:block;margin:0}
+.hbox{margin:8px 0 2px;padding:6px 8px 4px;border-radius:14px;background:color-mix(in srgb,var(--rain) 6%,var(--surface));border:1.2px solid color-mix(in srgb,var(--rain) 18%,transparent)}
+.hhead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px;white-space:nowrap}
+.hhead .hlabel{font-size:11.5px;color:var(--muted)}
+.hhead .htags{margin-left:auto}
+.htags{display:inline-flex;gap:6px;font-size:10.5px;color:var(--muted);white-space:nowrap;align-items:baseline}
+.htags span{font-size:inherit}
+.htags b,.cdt .htags b{font-weight:600;font-size:inherit;font-family:inherit;display:inline}
+.htags .hr b{color:#3a7bc8}.htags .ht b{color:#d4475a}.htags .hw b{color:#2c7a60}
+svg.hchart{display:block;width:100%;height:auto;overflow:visible}
+.hslot{grid-column:1/-1;margin-top:8px;min-height:24px;padding:6px 8px 4px;border-radius:14px;background:color-mix(in srgb,var(--rain) 6%,var(--surface));border:1.2px solid color-mix(in srgb,var(--rain) 18%,transparent)}
+.mp-item .hslot{margin:6px 0 4px}
+.hslot .hwait{font-size:11px;color:var(--muted)}
+.mp-meta .htags{flex:0 1 auto;margin-left:auto;min-width:0;overflow:hidden;font-size:.82em}
+.mp-meta.fit .htags{flex:none;overflow:visible}
+.cdt .cdtags{display:block;margin:2px 0 4px}
+.cdt .cdtags .htags{font-size:11.5px}
+.cdt .cdtags{font-family:inherit}
 .rainbars{margin:10px 0 2px;padding:10px 12px 8px;border-radius:16px;background:color-mix(in srgb,var(--rain) 8%,var(--surface));border:1.5px solid color-mix(in srgb,var(--rain) 22%,transparent)}
 .rainbars .rb-top{font-size:13px;color:var(--muted);margin-bottom:4px}
 .rainbars.dry{padding:7px 12px}
@@ -1072,54 +1089,104 @@ function todayHourly(j){
 function fmtMm(v){ return v>=10 ? String(Math.round(v)) : (Math.round(v*10)/10).toFixed(1); }
 /* 시간대별 강수 막대 — 홈 화면과 예보 달력이 같이 써요
    h: 0~23시 비 양 배열, nowH: 지금 시간(오늘일 때만, 아니면 -1), label: "오늘" / "이날" */
-/* 시간대별 날씨 — 홈 화면과 예보 달력이 같이 써요
-   위에서부터 [바람: 화살표(부는 방향)+풍속] [기온: 곡선+숫자] [비: 막대+mm] 세 칸이에요. */
+/* ---------- 시간대별 날씨 (작은 그래프) — 홈·예보·기록이 같이 써요 ----------
+   맨 위 줄: 바람 화살표(부는 방향) + 풍속.  아래 한 칸: 기온 곡선 + 비 막대.
+   각 줄 시작점 바로 왼쪽에 🍃 🌡️ ☔ 아이콘. 요약(☔ 비 양 · 🌡️ 기온 범위 · 🍃 최대 바람)은 hourTags() 로 따로. */
 const HOURS3=[0,3,6,9,12,15,18,21,23];
-const pctX = i => ((i+.5)/24*100).toFixed(2);
-function smoothPath(p){   // 점들을 부드럽게 잇는 곡선 (viewBox 0..240 기준)
+function smoothPath(p){
   let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
   for(let i=0;i<p.length-1;i++){ const a=p[i-1]||p[i], b=p[i], c=p[i+1], e=p[i+2]||c;
     d+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)} ${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(e[0]-b[0])/6).toFixed(1)} ${(c[1]-(e[1]-b[1])/6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
   return d;
 }
-function rainBarsBox(h, nowH, label, x){
-  const sum=Math.round(h.reduce((a,b)=>a+b,0)*10)/10;
-  const w = x && x.w, wd = x && x.wd, tp = x && x.tp;
+function hourOk(d){ return d && ((d.w && d.w.filter(v=>v!=null).length>=12) || (d.tp && d.tp.filter(v=>v!=null).length>=12) || (d.h && d.h.length===24)); }
+function hourTags(d){
+  const sum = d.h ? Math.round(d.h.reduce((a,b)=>a+(b||0),0)*10)/10 : 0;
+  const tv = d.tp ? d.tp.filter(v=>v!=null) : [], wv = d.w ? d.w.filter(v=>v!=null) : [];
+  return `<span class="htags"><span class="hr">☔ ${sum>0?`<b>${sum}mm</b>`:"비 없음"}</span>${tv.length?`<span class="ht">🌡️ <b>${Math.round(Math.min(...tv))}°~${Math.round(Math.max(...tv))}°</b></span>`:""}${wv.length?`<span class="hw">🍃 <b>${Math.max(...wv).toFixed(1)}m/s</b></span>`:""}</span>`;
+}
+function hourChart(d, nowH){
+  const W=320, PAD=17, band=(W-PAD)/24, x=i=>PAD+band*i+band/2, bw=band-2.5;
+  const h=d.h||new Array(24).fill(0), w=d.w, wd=d.wd, tp=d.tp;
   const okW = w && w.filter(v=>v!=null).length>=12, okT = tp && tp.filter(v=>v!=null).length>=12;
-  const wv = okW ? w.filter(v=>v!=null) : [], tv = okT ? tp.filter(v=>v!=null) : [];
-  const wMax = okW ? Math.max(...wv) : null, peak = okW ? w.indexOf(wMax) : -1;
-  const hrs = HOURS3.slice(); if(okW && !hrs.includes(peak)){ let k=0; hrs.forEach((v,j)=>{ if(Math.abs(v-peak)<Math.abs(hrs[k]-peak)) k=j; }); hrs[k]=peak; }
-  const tags = [`☔ ${sum>0?`하루 <b>${sum}mm</b>`:"<b>비 없음</b>"}`];
-  if(okT) tags.push(`<span class="t">🌡️ <b>${Math.round(Math.min(...tv))}°~${Math.round(Math.max(...tv))}°</b></span>`);
-  if(okW) tags.push(`<span class="w">🍃 최대 <b>${wMax.toFixed(1)}m/s</b></span>`);
-  if(!okW && !okT && !(sum>0)) return `<div class="rainbars dry"><div class="rb-top">☔ 시간대별 강수 · <b>${label}은 비 소식이 없어요</b> ☀️</div></div>`;
-  let html = `<div class="rainbars hourly" aria-label="${label} 시간대별 날씨"><div class="rb-top rb-tags">${tags.map(t=>t.startsWith("<span")?t:`<span>${t}</span>`).join("")}</div>`;
-  // 바람
+  let g="", y0=0;
+  // 바람 줄 (높이 24)
   if(okW){
-    const H=46, top=Math.max(4, wMax), y=v=>H-9-(v/top)*(H-25);
-    const pts=hrs.filter(i=>w[i]!=null).map(i=>[(i+.5)/24*240, y(w[i])]);
-    html += `<div class="rb-lbl">바람 (m/s · 화살표 = 부는 방향)</div><div class="rb-sec" style="height:${H}px">
-      <svg viewBox="0 0 240 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${pts.map((p,k)=>(k?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")}" fill="none" stroke="#8fd0b1" stroke-width="1.3" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg>
-      ${hrs.filter(i=>w[i]!=null).map(i=>`<span class="pt" style="left:${pctX(i)}%;top:${y(w[i]).toFixed(1)}px"><svg class="arw" viewBox="-7 -5 13 10" style="transform:rotate(${((wd&&wd[i]!=null?wd[i]:270)+90)%360}deg)"><path d="M-6 -4 L4.5 0 L-6 4 L-3.3 0 Z" fill="#5fb98a"/></svg><em class="wv">${w[i].toFixed(1)}</em></span>`).join("")}</div>`;
+    const wMax=Math.max(...w.filter(v=>v!=null)), peak=w.indexOf(wMax);
+    const hrs=HOURS3.slice(); if(!hrs.includes(peak)){ let k=0; hrs.forEach((v,j)=>{ if(Math.abs(v-peak)<Math.abs(hrs[k]-peak)) k=j; }); hrs[k]=peak; }
+    g+=`<text x="${PAD-8}" y="17" font-size="10.5" text-anchor="middle" dominant-baseline="central">🍃</text>`;
+    hrs.forEach(i=>{ if(w[i]==null) return; const dir=((wd&&wd[i]!=null?wd[i]:270)+90)%360;
+      g+=`<g transform="translate(${x(i).toFixed(1)} 17) rotate(${dir})"><path d="M-5 -3.3 L3.8 0 L-5 3.3 L-2.7 0 Z" fill="#5fb98a"/></g><text x="${x(i).toFixed(1)}" y="7.5" font-size="8" text-anchor="middle" fill="#2c7a60">${w[i].toFixed(1)}</text>`; });
+    y0=26;
   }
-  // 기온
+  // 기온 + 비 한 칸 (높이 58)
+  const H2=58, bot=y0+H2, max=Math.max(.1,...h);
+  if(nowH>=0) g+=`<line x1="${x(nowH).toFixed(1)}" x2="${x(nowH).toFixed(1)}" y1="${y0}" y2="${bot}" stroke="#f2a2b8" stroke-width="1" stroke-dasharray="2 2"/>`;
+  h.forEach((v,i)=>{ const hh=v>0?Math.max(3,Math.sqrt(v/max)*26):1.5;
+    g+=`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${(bot-hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="${v>0?"#b9d3f2":"#ebe8f4"}"${nowH>=0&&i<nowH&&v>0?' opacity=".6"':""}/>`;
+    if(v>=0.05) g+=`<text x="${x(i).toFixed(1)}" y="${(bot-hh-2).toFixed(1)}" font-size="7.5" text-anchor="middle" fill="#2f6fae">${fmtMm(v)}</text>`; });
+  g+=`<text x="${PAD-8}" y="${bot-5}" font-size="10.5" text-anchor="middle" dominant-baseline="central">☔</text>`;
   if(okT){
-    const H=48, lo=Math.min(...tv)-1, hi=Math.max(...tv)+1, y=v=>H-6-(v-lo)/((hi-lo)||1)*(H-20);
-    const pts=tp.map((v,i)=>v==null?null:[(i+.5)/24*240, y(v)]).filter(Boolean);
-    const d=smoothPath(pts);
-    html += `<div class="rb-lbl">기온 (°C)</div><div class="rb-sec" style="height:${H}px">
-      <svg viewBox="0 0 240 ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a8a" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a8a" stop-opacity="0"/></linearGradient></defs>
-      <path d="${d} L${pts[pts.length-1][0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z" fill="url(#tgr)"/><path d="${d}" fill="none" stroke="#f08a7a" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>
-      ${HOURS3.filter(i=>tp[i]!=null).map(i=>`<span class="pt" style="left:${pctX(i)}%;top:${y(tp[i]).toFixed(1)}px"><i class="tdot"></i><em class="tv">${Math.round(tp[i])}°</em></span>`).join("")}</div>`;
+    const tv=tp.filter(v=>v!=null), lo=Math.min(...tv)-1, hi=Math.max(...tv)+1, yT=v=>y0+8+(1-(v-lo)/((hi-lo)||1))*(H2-26);
+    const pts=tp.map((v,i)=>v==null?null:[x(i),yT(v)]).filter(Boolean);
+    g+=`<path d="${smoothPath(pts)}" fill="none" stroke="#f08a7a" stroke-width="1.6"/>`;
+    HOURS3.forEach(i=>{ if(tp[i]==null) return; g+=`<circle cx="${x(i).toFixed(1)}" cy="${yT(tp[i]).toFixed(1)}" r="1.8" fill="#fff" stroke="#f08a7a" stroke-width="1.2"/><text x="${x(i).toFixed(1)}" y="${(yT(tp[i])-4).toFixed(1)}" font-size="8" text-anchor="middle" fill="#d4475a">${Math.round(tp[i])}°</text>`; });
+    const t0=tp.find(v=>v!=null);
+    g+=`<text x="${PAD-8}" y="${(yT(t0)-3).toFixed(1)}" font-size="12.8" text-anchor="middle" dominant-baseline="central">🌡️</text>`;
   }
-  // 비
-  if(sum>0){
-    const max=Math.max(...h);
-    html += `<div class="rb-lbl">비 (mm)</div><div class="rb-bars">${h.map((v,i)=>`<div class="rb${v>0?"":" z"}${i===nowH?" now":""}${nowH>=0&&i<nowH?" past":""}"><em>${v>=0.05?fmtMm(v):""}</em><i style="height:${v>0?Math.max(4,Math.round(Math.sqrt(v/max)*38)):2}px"></i></div>`).join("")}</div>`;
-  } else {
-    html += `<div class="rb-lbl">비 (mm)</div><div class="rb-none">${label}은 비 소식이 없어요 ☀️</div>`;
-  }
-  return html + `<div class="rb-ax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div></div>`;
+  // 시간 축
+  const axY=bot+11;
+  [["0시",0,"start"],["6시",.25,"middle"],["12시",.5,"middle"],["18시",.75,"middle"],["24시",1,"end"]].forEach(([t,f,an])=>{ g+=`<text x="${(PAD+(W-PAD)*f).toFixed(1)}" y="${axY}" font-size="8.5" text-anchor="${an}" fill="#a6a1bd">${t}</text>`; });
+  const H=axY+3;
+  return `<svg class="hchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간대별 바람·기온·비">${g}</svg>`;
+}
+// 예전 이름 그대로 (홈·예보 달력에서 불러요): 요약 줄 + 그래프
+function rainBarsBox(h, nowH, label, x){
+  const d={h, w:x&&x.w, wd:x&&x.wd, tp:x&&x.tp};
+  return `<div class="hbox"><div class="hhead"><span class="hlabel">${label} 시간대별</span>${hourTags(d)}</div>${hourChart(d, nowH)}</div>`;
+}
+/* ---------- 지난 날(기록)의 시간대별 날씨: 화면에 보일 때만 불러오고, 한 번 받은 건 폰에 저장 ---------- */
+const HOUR_CACHE_KEY="naldam-hourly-v1";
+let hourCache = (()=>{ try{ return JSON.parse(localStorage.getItem(HOUR_CACHE_KEY))||{}; }catch(e){ return {}; } })();
+const hourWait = {};
+function saveHourCache(){
+  try{ const keys=Object.keys(hourCache); if(keys.length>400) keys.slice(0,keys.length-400).forEach(k=>delete hourCache[k]);
+    localStorage.setItem(HOUR_CACHE_KEY, JSON.stringify(hourCache)); }catch(e){}
+}
+function loadHourDay(day, lat, lon){
+  const key=`${(+lat).toFixed(2)},${(+lon).toFixed(2)},${day}`;
+  if(hourCache[key]) return Promise.resolve(hourCache[key]);
+  if(hourWait[key]) return hourWait[key];
+  const ago=Math.round((Date.now()-new Date(day+"T12:00").getTime())/864e5);
+  const host = ago<=90 ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
+  const url=`${host}?latitude=${(+lat).toFixed(4)}&longitude=${(+lon).toFixed(4)}&timezone=auto&wind_speed_unit=ms&start_date=${day}&end_date=${day}&hourly=precipitation,temperature_2m,wind_speed_10m,wind_direction_10m`;
+  return hourWait[key] = fetch(url).then(r=>r.ok?r.json():null).then(j=>{
+    const H=j&&j.hourly; if(!H||!H.time) return null;
+    const pick=a=>{ const o=new Array(24).fill(null); H.time.forEach((t,i)=>{ if(t.slice(0,10)===day) o[+t.slice(11,13)] = a&&a[i]!=null ? Math.round(a[i]*10)/10 : null; }); return o; };
+    const d={h:pick(H.precipitation).map(v=>v||0), tp:pick(H.temperature_2m), w:pick(H.wind_speed_10m), wd:pick(H.wind_direction_10m)};
+    if(d.tp.every(v=>v==null)) return null;
+    hourCache[key]=d; saveHourCache(); return d;
+  }).catch(()=>null).finally(()=>{ delete hourWait[key]; });
+}
+// 기록 카드 안 빈 자리(.hslot)를 화면에 보일 때 채워요
+const hourIO = window.IntersectionObserver ? new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ hourIO.unobserve(e.target); fillHourSlot(e.target); } }),{rootMargin:"200px"}) : null;
+function hourSlot(r){
+  const day=dayKey(r), lat=r.lat!=null?r.lat:(current&&current.lat), lon=r.lon!=null?r.lon:(current&&current.lon);
+  if(lat==null || !day) return "";
+  return `<div class="hslot" data-day="${day}" data-lat="${lat}" data-lon="${lon}" data-id="${esc(r.id)}"><span class="hwait">시간대별 날씨 불러오는 중…</span></div>`;
+}
+function watchHourSlots(root){
+  root.querySelectorAll(".hslot:not([data-done])").forEach(el=>{ el.dataset.done="1"; if(hourIO) hourIO.observe(el); else fillHourSlot(el); });
+}
+async function fillHourSlot(el){
+  const d=await loadHourDay(el.dataset.day, el.dataset.lat, el.dataset.lon);
+  if(!el.isConnected) return;
+  if(!d){ el.innerHTML=`<span class="hwait">시간대별 날씨를 불러오지 못했어요</span>`; return; }
+  const today=localDay(new Date()), nowH = el.dataset.day===today ? new Date().getHours() : -1;
+  // 예보 탭 목록: 요약은 날짜 줄 오른쪽에. 기록 탭 카드: 그래프 위 오른쪽에.
+  const meta = el.closest(".mp-item") && el.closest(".mp-item").querySelector(".mp-meta");
+  if(meta){ meta.querySelectorAll(".htags,.mp-wind").forEach(x=>x.remove()); meta.insertAdjacentHTML("beforeend", hourTags(d)); fitMeta(meta.parentNode.parentNode); el.innerHTML=hourChart(d, nowH); }
+  else el.innerHTML=`<div class="hhead">${hourTags(d)}</div>${hourChart(d, nowH)}`;
 }
 /* 홈 화면: 오늘 시간대별 강수 (비 없는 날은 한 줄 안내만) */
 function renderRainBars(c){
@@ -1374,6 +1441,7 @@ function memoPanel(day, sel){
     const tag = (mpWide && t && H0!=null && (t.hi!==H0||t.lo!==L0)) ? ` <i class="mp-tag near">±1°</i>` : (mpWide && t && H0!=null ? ` <i class="mp-tag same">똑같음</i>` : "");
     return `<li class="mp-item${selected.has(r.id)?" sel":""}" data-id="${esc(r.id)}"><span class="check" aria-hidden="true"></span><span class="ci k-${kindOf(r.code)}">${weatherIcon(kindOf(r.code))}</span>
       <div class="mp-body"><div class="mp-meta"><b>${d[0].slice(2)}.${d[1]}.${d[2]}<small class="mp-wd">(${WD[new Date(+d[0],d[1]-1,+d[2]).getDay()]})</small></b>${t?` <em class="lo">${t.lo}°</em> <em class="hi">${t.hi}°</em>`:""} <span>${esc(r.cond||"")}</span>${tag}${mpWind(r)}</div>
+      ${hourSlot(r)}
       ${r.memo?`<div class="mp-memo">${esc(r.memo)}</div>`:`<div class="mp-memo none">메모 없음</div>`}</div></li>`; };
   const LIMIT=8, shown = mpShowAll ? same : same.slice(0,LIMIT);
   return `<div class="mp">
@@ -1475,7 +1543,7 @@ function renderCalendar(){
   const outfitLine = of ? `<span class="outfit">${esc(of.line)}${of.extra.map(x=>`<small>${esc(x)}</small>`).join("")}</span>` : "";
   const detail = sel ? `<div class="cal-detail">
       <span class="ci big k-${sel.code!=null?kindOf(sel.code):"cloud"}">${sel.code!=null?weatherIcon(kindOf(sel.code)):""}</span>
-      <div class="cdt"><b class="cdate">${sm}월 ${sd}일 (${sw})${calSel===today?" · 오늘":""}</b>
+      <div class="cdt"><b class="cdate">${sm}월 ${sd}일 (${sw})${calSel===today?" · 오늘":""}</b>${fcHourly[calSel]?`<span class="cdtags">${hourTags({h:fcHourly[calSel], ...(fcWindH[calSel]||{})})}</span>`:""}
         <span>${esc(sel.cond||"")}${sel.pop!=null&&sel.src!=="rec"?` · 비 올 확률 ${sel.pop}%`:""}${sel.rain!=null&&sel.rain>0?` · 강수 ${Math.round(sel.rain*10)/10}mm`:""}</span>
         <span class="lohi"><em class="lo">최저 ${Math.round(sel.tmin)}°</em><em class="hi">최고 ${Math.round(sel.tmax)}°</em></span></div>
       <div class="cmore">
@@ -1486,7 +1554,7 @@ function renderCalendar(){
           const w = sel.wind!=null ? sel.wind : sel.windMax;
           if(w==null) return (sel.windNote?`<span class="cwind">💨 ${esc(sel.windNote)}</span>`:"")+gust;
           return `<span class="cwind">💨 ${sel.wind!=null?"":"가장 셀 때 "}${windPhrase(w, sel.windNote)}</span>${gust}`; })()}
-        ${fcHourly[calSel] ? rainBarsBox(fcHourly[calSel], calSel===today ? new Date().getHours() : -1, calSel===today ? "오늘" : "이날", fcWindH[calSel]) : ""}
+        ${fcHourly[calSel] ? `<div class="hbox">${hourChart({h:fcHourly[calSel], ...(fcWindH[calSel]||{})}, calSel===today ? new Date().getHours() : -1)}</div>` : ""}
         ${outfitLine}
         <small class="srcl ${sel.src}">${SRC_LABEL[sel.src]||""}</small></div></div>`
     : `<div class="cal-detail"><div class="cdt"><b class="cdate">${sm}월 ${sd}일 (${sw})</b><span>${calSel<today?"이날은 기록이 없어요.":"아직 예보가 나오지 않은 날이에요."}</span></div></div>`;
@@ -1509,7 +1577,7 @@ function renderCalendar(){
   const mm=$("mpMore"); if(mm) mm.onclick=()=>{ mpShowAll=!mpShowAll; renderCalendar(); };
   const mw=$("mpWide"); if(mw) mw.onclick=()=>{ mpWide=!mpWide; mpShowAll=false; try{ localStorage.setItem("naldam-mp-wide", mpWide?"1":"0"); }catch(e){} renderCalendar(); };
   pane.querySelector(".cal-grid").onclick=e=>{ const b=e.target.closest(".cc[data-d]"); if(!b) return; if(calSel!==b.dataset.d) calRec=null; calSel=b.dataset.d; renderCalendar(); };
-  fitMeta(pane);
+  fitMeta(pane); watchHourSlots(pane);
   if(!fitRO && window.ResizeObserver){ fitRO=new ResizeObserver(()=>fitMeta(pane)); fitRO.observe(pane); }
   const ro=$("calRecOpen"); if(ro) ro.onclick=()=>{ calRec = calRec===calSel ? null : calSel; renderCalendar(); const f=$("calRecForm"); if(f){ f.scrollIntoView({block:"nearest",behavior:"smooth"}); } };
   const rf=$("calRecForm"); if(rf){ rf.onsubmit=e=>{ e.preventDefault(); saveCalRec(rf); }; $("calRecCancel").onclick=()=>{ calRec=null; renderCalendar(); }; }
@@ -2186,9 +2254,10 @@ function renderList(){
       </div>
       <div class="meta">${[fmtDateW(r.at, r.src==="memo"||r.src==="past"), (r.psum??r.rain)>0?`강수 ${Math.round((r.psum??r.rain)*10)/10}mm`:"", r.hum!=null?`습도 ${r.hum}%`:""].filter(Boolean).join(" · ")}</div>
       ${windText(r)}
+      ${hourSlot(r)}
       ${r.memo?`<div class="memo">${hl(r.memo,q)}</div>`:""}
     </div>`).join("");
-  fitChips(list);
+  fitChips(list); watchHourSlots(list);
   if(!chipRO && window.ResizeObserver){ chipRO=new ResizeObserver(()=>fitChips(list)); chipRO.observe(list); }
   const f=list.querySelector(".editf"); if(f && !f.dataset.focused){ f.dataset.focused="1"; }
 }

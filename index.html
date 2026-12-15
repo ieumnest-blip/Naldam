@@ -1090,7 +1090,7 @@ function rainBarsBox(h, nowH, label, x){
   const wMax = okW ? Math.max(...wv) : null, peak = okW ? w.indexOf(wMax) : -1;
   const hrs = HOURS3.slice(); if(okW && !hrs.includes(peak)){ let k=0; hrs.forEach((v,j)=>{ if(Math.abs(v-peak)<Math.abs(hrs[k]-peak)) k=j; }); hrs[k]=peak; }
   const tags = [`☔ ${sum>0?`하루 <b>${sum}mm</b>`:"<b>비 없음</b>"}`];
-  if(okT) tags.push(`<span class="t">🌡 <b>${Math.round(Math.min(...tv))}°~${Math.round(Math.max(...tv))}°</b></span>`);
+  if(okT) tags.push(`<span class="t">🌡️ <b>${Math.round(Math.min(...tv))}°~${Math.round(Math.max(...tv))}°</b></span>`);
   if(okW) tags.push(`<span class="w">🍃 최대 <b>${wMax.toFixed(1)}m/s</b></span>`);
   if(!okW && !okT && !(sum>0)) return `<div class="rainbars dry"><div class="rb-top">☔ 시간대별 강수 · <b>${label}은 비 소식이 없어요</b> ☀️</div></div>`;
   let html = `<div class="rainbars hourly" aria-label="${label} 시간대별 날씨"><div class="rb-top rb-tags">${tags.map(t=>t.startsWith("<span")?t:`<span>${t}</span>`).join("")}</div>`;

@@ -532,6 +532,7 @@ td.hi{color:#d4475a} td.lo{color:#3a7bc8}
 .editf{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ef{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
 .ef input,.ef select,.ef textarea{font-size:15px;color:var(--fg);padding:8px 10px}
+.ef textarea{overflow:hidden;resize:none}
 .ef3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .efw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .efw .ef:last-child{grid-column:1/-1}
@@ -2592,6 +2593,12 @@ $("citySearchBtn").onclick=()=>{
   if(open) $("cityInput").focus(); else $("cityResults").innerHTML="";
 };
 renderRecent();
+// 기록 수정 칸의 메모: 적힌 글이 다 보이도록 높이를 글 길이에 맞춰 늘려요 (스크롤 없이)
+function growMemo(t){ t.style.height="auto"; t.style.height=(t.scrollHeight+4)+"px"; }
+document.addEventListener("input", e=>{ if(e.target.matches && e.target.matches(".ef textarea")) growMemo(e.target); });
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return;
+  (n.matches(".ef textarea")?[n]:[...n.querySelectorAll(".ef textarea")]).forEach(t=>requestAnimationFrame(()=>growMemo(t))); })); })
+  .observe(document.body, {childList:true, subtree:true});
 $("memo").addEventListener("input", e=>{ const t=e.target; t.style.height="auto"; t.style.height=Math.min(t.scrollHeight+4,160)+"px"; });
 $("cityInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); searchCity(); } });
 $("q").addEventListener("input", renderList);

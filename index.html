@@ -472,7 +472,7 @@ body.selecting .mp-item .check{display:block}
 .mp-nav span{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
 .mp-tag{font-style:normal;font-size:.88em;border-radius:99px;padding:0 7px;border:1.5px solid var(--line)}
 .mp-memo{font-size:14.5px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
-.cal-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:12px;color:var(--muted)}
+.cal-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;font-size:11.5px;color:var(--muted);margin:-4px 0 0}
 .lg{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
 .lg.past{background:#b9b4cf} .lg.kma{background:#3879b8} .lg.adj{background:#9cc3e8} .lg.rec{background:var(--accent)} .lg.ext{border:1.5px dashed var(--muted);border-radius:3px}
 @media (max-width:380px){ .cc{min-height:76px} .ci{width:22px;height:22px} .ci svg{width:19px;height:19px} .ct b{font-size:11.5px} }
@@ -1772,10 +1772,10 @@ function renderCalendar(){
     </div>
     ${status}
     <div class="cal-grid" role="grid">${WD.map((w,i)=>`<span class="cw ${i===0?"sun":i===6?"sat":""}">${w}</span>`).join("")}${cells}</div>
+    <div class="cal-legend"><span><i class="lg kma"></i>기상청</span><span><i class="lg adj"></i>보정 예보</span><span><i class="lg ext"></i>경향(참고)</span><span><i class="lg rec"></i>내 기록</span><span><i class="lg past"></i>지난 날씨</span>${fcStn()&&asosStore[fcStn().id]?`<span><i class="lg obs"></i>기상청 관측</span>`:""}</div>
     ${detail}
     
     ${memoPanel(calSel, sel)}
-    <div class="cal-legend"><span><i class="lg kma"></i>기상청</span><span><i class="lg adj"></i>보정 예보</span><span><i class="lg ext"></i>경향(참고)</span><span><i class="lg rec"></i>내 기록</span><span><i class="lg past"></i>지난 날씨</span>${fcStn()&&asosStore[fcStn().id]?`<span><i class="lg obs"></i>기상청 관측</span>`:""}</div>
   </div>`;
   $("calPrev").onclick=()=>{ calMonth=new Date(y,m-1,1); renderCalendar(); };
   $("calNext").onclick=()=>{ calMonth=new Date(y,m+1,1); renderCalendar(); };

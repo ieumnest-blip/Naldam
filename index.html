@@ -338,6 +338,40 @@ svg.hchart{display:block;width:100%;height:auto;overflow:visible}
 .install .ix{padding:4px 9px;background:transparent;border-color:transparent;color:var(--muted)}
 .res-note{font-size:13px;color:var(--muted);padding:4px 6px}
 .recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+/* 내 장소 줄: 지금 위치 · 등록한 장소 · 최근 찾은 곳 · ＋ 장소 (넘치면 옆으로 밀어요) */
+#cityRecent{display:none}
+.myplaces{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -2px 0;padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+.myplaces::-webkit-scrollbar{display:none}
+.myplaces .pc{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;padding:5px 12px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--fg);white-space:nowrap;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.myplaces .pc .pi{font-size:15px;line-height:1}
+.myplaces .pc .pin{width:.85em;height:1.1em;color:var(--muted)}
+.myplaces .pc.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent-deep)}
+.myplaces .pc.on .pin{color:var(--accent-deep)}
+.myplaces .pc.recentp{color:var(--muted)}
+.myplaces .pc.add{border-style:dashed;color:var(--muted)}
+.psheet-bg{position:fixed;inset:0;z-index:60;background:rgba(40,30,70,.32);display:flex;align-items:flex-end;justify-content:center}
+.psheet-bg[hidden]{display:none}
+.psheet{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(60,40,110,.25)}
+.psheet h3{margin:0 0 6px;font-family:var(--font-display);font-size:20px}
+.psf{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.psin{width:100%;font-size:16px;padding:9px 12px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--fg)}
+.psicons{display:flex;gap:6px;flex-wrap:wrap}
+.psicons button{width:42px;height:42px;padding:0;border-radius:12px;font-size:21px;background:var(--field);border:2px solid transparent;box-shadow:none}
+.psicons button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.psaddr{display:flex;gap:6px}.psaddr .psin{flex:1;min-width:0}.psaddr button{flex:none;font-size:14px;padding:0 14px}
+.psres{display:flex;flex-direction:column;margin-top:6px}.psres:empty{display:none}
+.psres button{text-align:left;font-size:14px;padding:8px 12px;border-radius:0;border:0;border-top:1px solid var(--line);background:none;box-shadow:none}
+.psres button:first-child{border-top:0}
+.psres .res-note{font-size:13px;color:var(--muted);padding:6px 4px}
+.psgps{margin-top:8px;font-size:14px;padding:4px 2px;border:0;background:none;box-shadow:none;color:var(--accent-deep);text-decoration:underline dotted;text-underline-offset:4px}
+.pspicked{margin-top:8px;font-size:14px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--fg)}
+.pspicked:empty{display:none}
+.psbtns{display:flex;gap:8px;margin-top:16px}.psbtns button{flex:1;font-size:16px;padding:10px}
+.pmenu{position:fixed;z-index:61;min-width:170px;background:var(--surface);border-radius:16px;box-shadow:0 8px 26px rgba(60,40,110,.28);padding:4px 0;display:flex;flex-direction:column}
+.pmenu[hidden]{display:none}
+.pmenu button{text-align:left;font-size:15px;padding:9px 16px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--fg)}
+.pmenu button.del{color:var(--danger)}
+.pmenu button:disabled{opacity:.35}
 .recent:empty{display:none}
 .recent span{font-size:12px;color:var(--muted)}
 .recent button{font-size:13px;padding:5px 12px}
@@ -466,6 +500,15 @@ body.selecting .mp-item .check{display:block}
 .mp-list.swipe{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;scrollbar-width:none;overscroll-behavior-x:contain;align-items:flex-start;padding-bottom:2px}
 .mp-list.swipe::-webkit-scrollbar{display:none}
 .mp-list.swipe>.mp-item{flex:0 0 calc(100% - 22px);scroll-snap-align:start;scroll-snap-stop:always}
+/* 카드 높이를 모두 똑같이: 남는 자리는 메모 칸(줄 공책처럼)이 늘어나 채워요 */
+.mp-list.swipe{align-items:stretch}
+.mp-list.swipe>.mp-item{grid-template-rows:auto auto 1fr;align-content:start}
+.mp-list.swipe .mp-memo{align-self:stretch;margin-top:6px;padding:4px 10px 6px;border-radius:12px;line-height:1.75em;min-height:calc(1.75em + 10px);
+  background:repeating-linear-gradient(to bottom,transparent 0 calc(1.75em - 1px),color-mix(in srgb,var(--line) 75%,transparent) calc(1.75em - 1px) 1.75em),linear-gradient(color-mix(in srgb,var(--surface) 70%,transparent),color-mix(in srgb,var(--surface) 70%,transparent));background-origin:content-box,padding-box;background-clip:content-box,padding-box;padding-bottom:6px}
+/* 메모 글 바로 뒤에 낙서처럼 "메모 끝!" (살짝 기울어진 손글씨 + 삐뚤한 밑줄) */
+.mp-memo .mp-end{display:inline-block;margin-left:6px;font-family:"Gaegu",var(--font-display);font-weight:700;font-size:.78em;line-height:1;color:color-mix(in srgb,var(--accent) 85%,#b03060);transform:rotate(-7deg) translateY(-1px);white-space:nowrap;padding:0 2px 3px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 10 2, 16 7, 26 4 S 44 2, 52 5 S 58 4, 59 3' fill='none' stroke='%23e8789a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 6px no-repeat;opacity:.9}
+.mp-list.swipe .mp-memo.none{display:flex;align-items:flex-start}
 .mp-nav{display:flex;justify-content:center;align-items:center;gap:14px;font-size:13px;color:var(--muted);margin-top:-2px}
 .mp-nav button{width:34px;height:30px;padding:0;border-radius:12px;font-size:20px;line-height:1}
 .mp-nav button:disabled{opacity:.3}
@@ -726,12 +769,29 @@ mark{background:var(--mark);color:inherit;border-radius:6px;padding:0 2px}
       <div class="recent" id="cityRecent"></div>
       <button type="button" id="citySearchBtn" class="searchtoggle" aria-expanded="false" aria-controls="placebar" aria-label="지역 검색" title="지역 검색" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     </div>
+    <div class="myplaces" id="myPlaces" aria-label="내 장소 (꾹 누르면 고치기)"></div>
     <p class="tabhint" id="tabHint" hidden>탭을 <b>끌어서</b> 순서를 바꾸고 <b>✓ 완료</b>를 눌러요. 맨 앞 탭이 앱을 열 때 먼저 보여요.</p>
     <div class="placebar" id="placebar" hidden>
       <label class="cityfield"><svg class="pin" viewBox="5 2 14 18" aria-hidden="true"><path d="M12 18.5s-5.6-5.4-5.6-9.6a5.6 5.6 0 0 1 11.2 0c0 4.2-5.6 9.6-5.6 9.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="8.9" r="2" fill="currentColor"/></svg><input id="cityInput" type="search" placeholder="지역 검색 (예: ○○동)" autocomplete="off" aria-label="예보를 볼 지역 검색"></label>
       <button id="cityBtn" type="button">찾기</button>
     </div>
     <div class="results" id="cityResults"></div>
+    <div class="psheet-bg" id="placeSheet" hidden>
+      <div class="psheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+        <h3 id="psTitle">장소 등록</h3>
+        <label class="psf" for="psName">이름</label>
+        <input id="psName" class="psin" maxlength="10" placeholder="예: 회사, 집" autocomplete="off">
+        <div class="psf">그림</div>
+        <div class="psicons" id="psIcons"></div>
+        <div class="psf">주소</div>
+        <div class="psaddr"><input id="psQ" class="psin" type="search" placeholder="동 이름으로 찾기 (예: 동성로)" autocomplete="off"><button type="button" id="psFind">찾기</button></div>
+        <div class="psres" id="psRes"></div>
+        <button type="button" class="psgps" id="psGps">📍 지금 있는 곳으로 등록</button>
+        <div class="pspicked" id="psPicked"></div>
+        <div class="psbtns"><button type="button" id="psCancel">취소</button><button type="button" id="psSave" class="primary">저장</button></div>
+      </div>
+    </div>
+    <div class="pmenu" id="placeMenu" hidden></div>
     <div class="migrate" id="migrate" hidden>
       <span id="migrateText"></span>
       <button id="migrateBtn" type="button">내 계정으로 옮기기</button>
@@ -1029,7 +1089,7 @@ async function initCloud(){
     authM.onAuthStateChanged(fb.authInst, u=>{
       user = u; renderAccount();
       if(unsub){ unsub(); unsub=null; }
-      if(u){ listen(u.uid); } else { records=[]; renderList(); }
+      if(u){ listen(u.uid); syncPlaces(); } else { records=[]; renderList(); }
       renderMigrate();
     });
   }catch(e){
@@ -1644,7 +1704,7 @@ function memoPanel(day, sel){
     return `<li class="mp-item${selected.has(r.id)?" sel":""}" data-id="${esc(r.id)}"><span class="check" aria-hidden="true"></span><span class="ci k-${kindOf(r.code)}">${weatherIcon(kindOf(r.code))}</span>
       <div class="mp-body"><div class="mp-meta"><b>${d[0].slice(2)}.${d[1]}.${d[2]}<small class="mp-wd">(${WD[new Date(+d[0],d[1]-1,+d[2]).getDay()]})</small></b>${t?` <em class="lo">${t.lo}°</em> <em class="hi">${t.hi}°</em>`:""} <span>${esc(r.cond||"")}</span>${tag}${r.obs?` <i class="mp-tag obs">기상청</i>`:""}${mpWind(r)}</div></div>
       ${hourSlot(r)}
-      ${r.memo?`<div class="mp-memo">${esc(r.memo)}</div>`:`<div class="mp-memo none">${r.obs?`기록 없는 날 · 기상청 ${esc(r.stnName||"")} 관측`:"메모 없음"}</div>`}</li>`; };
+      ${r.memo?`<div class="mp-memo">${esc(r.memo)}<span class="mp-end" aria-hidden="true">메모 끝!</span></div>`:`<div class="mp-memo none">${r.obs?`기록 없는 날 · 기상청 ${esc(r.stnName||"")} 관측`:"메모 없음"}</div>`}</li>`; };
   same = same.concat(obsSame);   // 내 기록 먼저, 그 다음 기록 안 한 날(기상청 관측)
   // 비슷한 날은 좌우로 넘겨 봐요. 처음엔 몇 장만 그리고, 끝쪽으로 넘기면 더 붙여요
   mpCard = card; mpAll = same;
@@ -1767,7 +1827,7 @@ function renderCalendar(){
   pane.innerHTML = `<div class="cal">
     <div class="cal-head">
       <button type="button" class="cal-nav" id="calPrev" aria-label="이전 달" ${ym<=firstM?"disabled":""}>‹</button>
-      <div class="cal-title"><b>${y}년 ${m+1}월</b>${fcPlace?`<span>${esc(fcPlace)}</span>`:""}</div>
+      <div class="cal-title"><b>${y}년 ${m+1}월</b>${fcPlace?`<span>${placeTitle(fcPlace)}</span>`:""}</div>
       <button type="button" class="cal-nav" id="calNext" aria-label="다음 달" ${ym>=lastM?"disabled":""}>›</button>
     </div>
     ${status}
@@ -1834,6 +1894,7 @@ let appLL=(()=>{
   }catch(e){ return null; }
 })();
 function locate(){
+  placeSel="gps"; renderPlaces();
   showCachedWx();   // 위치 찾는 동안 직전 날씨를 먼저 보여줘요
   // 앱이 방금 넘겨준 위치가 있으면 바로 써요 (위치 묻는 창 없이)
   if(appLL&&appLL.fresh){ appLL.fresh=false; fetchWeather(appLL.lat, appLL.lon); return; }
@@ -1865,10 +1926,14 @@ function saveRecentPlace(pl){
 function choosePlace(pl){
   $("cityResults").innerHTML=""; $("cityInput").value=""; calMonth=null; calSel=null;
   $("placebar").hidden=true; $("citySearchBtn").setAttribute("aria-expanded","false");   // 고르면 검색창은 닫아요
-  saveRecentPlace(pl); renderRecent();
+  const saved=myPlaces.find(x=>x.name===pl.name && Math.abs(x.lat-pl.lat)<1e-3 && Math.abs(x.lon-pl.lon)<1e-3);
+  placeSel = saved ? saved.id : "r:"+pl.name;
+  if(!saved) saveRecentPlace(pl);
+  renderRecent();
   fetchWeather(pl.lat, pl.lon, pl.name);
 }
 function renderRecent(){
+  renderPlaces();
   const box=$("cityRecent"); if(!box) return;
   const a=loadRecent();
   box.innerHTML = a.length ? a.map((p,i)=>`<span class="rc"><button type="button" class="rp" data-i="${i}" title="${esc(p.name)}"><span class="pinwrap">${PIN_SVG}<span class="pt" data-full="${esc(p.name)}">${esc(p.name)}</span></span></button><button type="button" class="rx" data-x="${i}" aria-label="${esc(p.name)} 지우기" title="지우기">×</button></span>`).join("") : "";
@@ -1918,6 +1983,16 @@ async function searchCity(){
   const q=$("cityInput").value.trim(); const box=$("cityResults"); box.innerHTML="";
   if(!q) return;
   box.innerHTML=`<div class="res-note">찾는 중…</div>`;
+  const list=await findPlaces(q);
+  box.innerHTML="";
+  if(!list.length){ box.innerHTML=`<div class="res-note">검색 결과가 없어요. '○○시 ○○동'처럼 시·구 이름을 같이 넣어 보세요.</div>`; return; }
+  list.slice(0,6).forEach(p=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=p.name;
+    b.onclick=()=>choosePlace(p);
+    box.appendChild(b);
+  });
+}
+async function findPlaces(q){
   let list=[];
   try{
     const rs = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=kr&accept-language=ko&limit=8&q=${encodeURIComponent(q)}`).then(r=>r.ok?r.json():[]);
@@ -1932,14 +2007,132 @@ async function searchCity(){
       if(!list.some(x=>x.name===name)) list.push({name, lat:p.latitude, lon:p.longitude, pop:p.population||0}); }));
     list.sort((a,b)=>(b.pop||0)-(a.pop||0));
   }
-  box.innerHTML="";
-  if(!list.length){ box.innerHTML=`<div class="res-note">검색 결과가 없어요. '○○시 ○○동'처럼 시·구 이름을 같이 넣어 보세요.</div>`; return; }
-  list.slice(0,6).forEach(p=>{
-    const b=document.createElement("button"); b.type="button"; b.textContent=p.name;
-    b.onclick=()=>choosePlace(p);
-    box.appendChild(b);
+  return list;
+}
+/* ---------- 내 장소 (집·회사 등) ----------
+   등록한 장소를 탭 줄 밑에 단추로 두고, 누르면 바로 그곳 날씨·예보로 바꿔요.
+   이 기기에 저장하고, 구글 로그인 중이면 계정에도 같이 저장해요(다른 기기에서도 보이게). */
+const PLACES_KEY="naldam-places-v1";
+const PICONS=["🏠","🏢","🏫","☕","🏋️","👪","⛪","🌳","🏥","🛒","⭐","✈️"];
+let myPlaces=(()=>{ try{ const a=JSON.parse(localStorage.getItem(PLACES_KEY)); return Array.isArray(a)?a:[]; }catch(e){ return []; } })();
+let placeSel="gps";
+function placesDoc(){ return fb && user ? fb.fs.doc(fb.db,"users",user.uid,"meta","places") : null; }
+function savePlaces(){
+  try{ localStorage.setItem(PLACES_KEY, JSON.stringify(myPlaces)); }catch(e){}
+  const d=placesDoc(); if(d) fb.fs.setDoc(d, {list:myPlaces, at:Date.now()}).catch(()=>{});
+  renderPlaces();
+}
+// 로그인하면 계정에 저장된 장소와 이 기기 장소를 합쳐요 (같은 장소는 계정 쪽을 따라요)
+async function syncPlaces(){
+  const d=placesDoc(); if(!d) return;
+  try{
+    const snap=await fb.fs.getDoc(d);
+    const cloud = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+    const ids=new Set(cloud.map(x=>x.id));
+    const merged=cloud.concat(myPlaces.filter(x=>!ids.has(x.id)));
+    const changed = JSON.stringify(merged)!==JSON.stringify(cloud);
+    myPlaces=merged; try{ localStorage.setItem(PLACES_KEY, JSON.stringify(myPlaces)); }catch(e){}
+    if(changed) fb.fs.setDoc(d, {list:myPlaces, at:Date.now()}).catch(()=>{});
+    renderPlaces();
+  }catch(e){}
+}
+const shortName = n => { const w=String(n||"").split(/\s+/); return w.length>2 ? w.slice(-2).join(" ") : n; };
+function placeTitle(name){
+  const p=myPlaces.find(x=>x.id===placeSel && x.name===name) || myPlaces.find(x=>x.name===name);
+  return p ? `${p.icon} ${esc(p.label)} · ${esc(name)}` : esc(name);
+}
+function renderPlaces(){
+  const box=$("myPlaces"); if(!box) return;
+  const savedNames=new Set(myPlaces.map(x=>x.name));
+  const rec=loadRecent().filter(x=>!savedNames.has(x.name)).slice(0,3);
+  box.innerHTML =
+    `<button type="button" class="pc ${placeSel==="gps"?"on":""}" data-k="gps">📍 지금 위치</button>`+
+    myPlaces.map(p=>`<button type="button" class="pc ${placeSel===p.id?"on":""}" data-k="p" data-id="${esc(p.id)}" title="${esc(p.name)}"><span class="pi">${p.icon}</span>${esc(p.label)}</button>`).join("")+
+    rec.map((p,i)=>`<button type="button" class="pc recentp ${placeSel==="r:"+p.name?"on":""}" data-k="r" data-i="${i}" title="${esc(p.name)} (최근 찾은 곳 · 꾹 누르면 등록)">${PIN_SVG}${esc(shortName(p.name))}</button>`).join("")+
+    `<button type="button" class="pc add" data-k="add">＋ 장소</button>`;
+  box.querySelectorAll(".pc").forEach(b=>{
+    const k=b.dataset.k;
+    const item = k==="p" ? myPlaces.find(x=>x.id===b.dataset.id) : k==="r" ? rec[+b.dataset.i] : null;
+    let t=null, long=false, sx=0, sy=0;
+    b.addEventListener("pointerdown", e=>{ long=false; sx=e.clientX; sy=e.clientY;
+      if(k==="p"||k==="r") t=setTimeout(()=>{ long=true; if(navigator.vibrate) navigator.vibrate(15); openPlaceMenu(b, k, item); }, 500); });
+    b.addEventListener("pointermove", e=>{ if(t && Math.hypot(e.clientX-sx, e.clientY-sy)>8){ clearTimeout(t); t=null; } });
+    ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev, ()=>{ clearTimeout(t); t=null; }));
+    b.addEventListener("contextmenu", e=>e.preventDefault());
+    b.onclick=()=>{ if(long){ long=false; return; }
+      if(k==="gps") locate();
+      else if(k==="add") openPlaceSheet();
+      else if(item) choosePlace({name:item.name, lat:item.lat, lon:item.lon});
+    };
+  });
+  const on=box.querySelector(".pc.on"); if(on && on.scrollIntoView) on.scrollIntoView({block:"nearest", inline:"nearest"});
+  if(activeTab==="fc" && fcData) { const ct=document.querySelector(".cal-title span"); if(ct && fcPlace) ct.innerHTML=placeTitle(fcPlace); }
+}
+function closePlaceMenu(){ $("placeMenu").hidden=true; }
+function openPlaceMenu(btn, k, item){
+  const m=$("placeMenu"), r=btn.getBoundingClientRect();
+  if(k==="p"){
+    const i=myPlaces.indexOf(item);
+    m.innerHTML=`<button type="button" data-a="edit">✏️ 고치기</button><button type="button" data-a="left" ${i<=0?"disabled":""}>← 앞으로</button><button type="button" data-a="right" ${i>=myPlaces.length-1?"disabled":""}>뒤로 →</button><button type="button" data-a="del" class="del">🗑 지우기</button>`;
+  }else{
+    m.innerHTML=`<button type="button" data-a="save">⭐ 내 장소로 등록</button><button type="button" data-a="forget" class="del">최근 목록에서 지우기</button>`;
+  }
+  m.hidden=false;
+  const w=m.offsetWidth, h=m.offsetHeight;
+  m.style.left=Math.max(8, Math.min(innerWidth-w-8, r.left))+"px";
+  m.style.top=(r.bottom+6+h>innerHeight ? r.top-h-6 : r.bottom+6)+"px";
+  m.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    closePlaceMenu(); const a=b.dataset.a, i=myPlaces.indexOf(item);
+    if(a==="edit") openPlaceSheet(item);
+    else if(a==="left"||a==="right"){ const j=a==="left"?i-1:i+1; [myPlaces[i],myPlaces[j]]=[myPlaces[j],myPlaces[i]]; savePlaces(); }
+    else if(a==="del"){ if(confirm(`'${item.label}' 장소를 지울까요?`)){ myPlaces.splice(i,1); if(placeSel===item.id) placeSel="r:"+item.name; savePlaces(); } }
+    else if(a==="save") openPlaceSheet(null, item);
+    else if(a==="forget"){ try{ localStorage.setItem(RECENT_KEY, JSON.stringify(loadRecent().filter(x=>x.name!==item.name))); }catch(e){} renderRecent(); }
   });
 }
+document.addEventListener("pointerdown", e=>{ const m=$("placeMenu"); if(!m.hidden && !m.contains(e.target)) setTimeout(closePlaceMenu, 0); }, true);
+// 등록·고치기 창
+let psEdit=null, psPick=null, psIcon=PICONS[0];
+function openPlaceSheet(edit=null, from=null){
+  psEdit=edit; psPick = edit ? {name:edit.name, lat:edit.lat, lon:edit.lon} : from ? {name:from.name, lat:from.lat, lon:from.lon} : null;
+  psIcon = edit ? edit.icon : (myPlaces.some(x=>x.icon==="🏠") ? "🏢" : "🏠");
+  $("psTitle").textContent = edit ? "장소 고치기" : "장소 등록";
+  $("psName").value = edit ? edit.label : "";
+  $("psQ").value=""; $("psRes").innerHTML="";
+  $("psIcons").innerHTML = PICONS.map(ic=>`<button type="button" data-ic="${ic}" class="${ic===psIcon?"on":""}" aria-label="${ic}">${ic}</button>`).join("");
+  $("psIcons").querySelectorAll("button").forEach(b=>b.onclick=()=>{ psIcon=b.dataset.ic; $("psIcons").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); });
+  showPick(); $("placeSheet").hidden=false; setTimeout(()=>$("psName").focus(), 50);
+}
+function showPick(){ $("psPicked").innerHTML = psPick ? `✓ ${esc(psPick.name)}` : ""; }
+async function psSearch(){
+  const q=$("psQ").value.trim(), box=$("psRes"); if(!q) return;
+  box.innerHTML=`<div class="res-note">찾는 중…</div>`;
+  const list=await findPlaces(q); box.innerHTML="";
+  if(!list.length){ box.innerHTML=`<div class="res-note">찾지 못했어요. '○○구 ○○동'처럼 넣어 보세요.</div>`; return; }
+  list.slice(0,6).forEach(p=>{ const b=document.createElement("button"); b.type="button"; b.textContent=p.name;
+    b.onclick=()=>{ psPick=p; box.innerHTML=""; showPick(); }; box.appendChild(b); });
+}
+$("psFind").onclick=psSearch;
+$("psQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); psSearch(); } });
+$("psGps").onclick=()=>{
+  if(placeSel==="gps" && current && current.lat!=null){ psPick={name:current.place, lat:+(+current.lat).toFixed(4), lon:+(+current.lon).toFixed(4)}; showPick(); return; }
+  if(!("geolocation" in navigator)){ $("psPicked").textContent="이 기기에서는 위치를 쓸 수 없어요. 주소로 찾아 주세요."; return; }
+  $("psPicked").textContent="지금 위치를 찾는 중…";
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=+pos.coords.latitude.toFixed(4), lon=+pos.coords.longitude.toFixed(4);
+    psPick={name:await placeName(lat, lon), lat, lon}; showPick();
+  }, ()=>{ $("psPicked").textContent="위치를 찾지 못했어요. 주소로 찾아 주세요."; }, {enableHighAccuracy:false, timeout:12000, maximumAge:300000});
+};
+$("psCancel").onclick=()=>{ $("placeSheet").hidden=true; };
+$("placeSheet").addEventListener("click", e=>{ if(e.target===$("placeSheet")) $("placeSheet").hidden=true; });
+$("psSave").onclick=()=>{
+  const label=$("psName").value.trim();
+  if(!label){ $("psName").focus(); $("psName").placeholder="이름을 넣어 주세요 (예: 회사)"; return; }
+  if(!psPick){ $("psPicked").textContent="주소를 찾거나 '지금 있는 곳으로 등록'을 눌러 주세요."; return; }
+  if(psEdit) Object.assign(psEdit, {label, icon:psIcon, name:psPick.name, lat:psPick.lat, lon:psPick.lon});
+  else myPlaces.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5), label, icon:psIcon, name:psPick.name, lat:psPick.lat, lon:psPick.lon});
+  $("placeSheet").hidden=true; savePlaces();
+};
 
 /* ---------- save ---------- */
 async function saveRecord(){

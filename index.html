@@ -506,8 +506,8 @@ body.selecting .mp-item .check{display:block}
 .mp-list.swipe .mp-memo{align-self:stretch;margin-top:6px;padding:4px 10px 6px;border-radius:12px;line-height:1.75em;min-height:calc(1.75em + 10px);
   background:repeating-linear-gradient(to bottom,transparent 0 calc(1.75em - 1px),color-mix(in srgb,var(--line) 75%,transparent) calc(1.75em - 1px) 1.75em),linear-gradient(color-mix(in srgb,var(--surface) 70%,transparent),color-mix(in srgb,var(--surface) 70%,transparent));background-origin:content-box,padding-box;background-clip:content-box,padding-box;padding-bottom:6px}
 /* 메모 글 바로 뒤에 낙서처럼 "메모 끝!" (살짝 기울어진 손글씨 + 삐뚤한 밑줄) */
-.mp-memo .mp-end{position:relative;margin-right:2.1em}
-.mp-memo .mp-face{position:absolute;left:100%;bottom:3px;font-family:"Gaegu",var(--font-display);font-weight:700;font-style:normal;font-size:1.2em;line-height:1;white-space:nowrap;letter-spacing:3px;margin-left:3px;-webkit-text-stroke:.4px currentColor;color:inherit;transform:translateY(50%) rotate(3deg);opacity:.9}
+.mp-memo .mp-end{position:relative;margin-right:2em}
+.mp-memo .mp-face{position:absolute;left:100%;bottom:3px;font-family:"Gaegu",var(--font-display);font-weight:700;font-style:normal;font-size:1.2em;line-height:1;white-space:nowrap;letter-spacing:2px;margin-left:3px;-webkit-text-stroke:.4px currentColor;color:inherit;transform:translateY(50%) rotate(3deg) scaleY(.6);opacity:.9}
 .mp-memo .mp-end .bang{display:inline-block;font-size:1.95em;font-weight:700;margin-left:-.06em;transform:rotate(18deg) translateY(.02em);line-height:.8}
 .mp-memo .mp-end{display:inline-block;margin-left:6px;font-family:"Gaegu",var(--font-display);font-weight:700;font-size:.78em;line-height:1;color:color-mix(in srgb,var(--accent) 85%,#b03060);transform:rotate(-7deg) translateY(-1px);white-space:nowrap;padding:0 2px 3px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 10 2, 16 7, 26 4 S 44 2, 52 5 S 58 4, 59 3' fill='none' stroke='%23e8789a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 6px no-repeat;opacity:.9}
